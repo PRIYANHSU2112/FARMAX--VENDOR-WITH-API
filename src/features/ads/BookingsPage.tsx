@@ -9,49 +9,55 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/states';
 import { ActionButton } from '@/components/data/ActionButton';
 import { type Column } from '@/components/data/DataTable';
-import { DateRangeFilter } from '@/components/data/DateRangeFilter';
-import { rangeOf, type DateRange } from '@/components/data/dateRange';
 import { DownloadButton } from '@/components/data/DownloadButton';
 import { ListPanel } from '@/components/data/ListPanel';
-import { PendingBanner } from '@/components/data/PendingApi';
 import { Pill } from '@/components/data/Pill';
-import { FilterSelect, SearchBox } from '@/components/data/SearchBox';
+import { FilterSelect } from '@/components/data/SearchBox';
 import { Section } from '@/components/data/Section';
 import { StatTiles } from '@/components/data/StatTiles';
 import { Timeline } from '@/components/data/Timeline';
 import { Button } from '@/components/ui/button';
-import { screenOf } from '@/config/lookup';
 import { formatDate, formatMoney, formatNumber, toNumber } from '@/lib/format';
-import { useDebounced } from '@/lib/useDebounced';
 
 import { AdsTabs } from './parts/AdsTabs';
 import { CancelBooking, ChangeDates } from './parts/BookingChanges';
-import { BOOKING } from './parts/labels';
-import type { AdsOverview, BookingDetail, BookingRow, BookingStatus, Placement } from './types';
+import { BOOKING, OPEN, PLACEMENT } from './parts/labels';
+import type { AdsOverview, Booking, BookingDetail, BookingStatus, PlacementCode } from './types';
 
 const SCREEN = 'V-18';
 const money = (v: string | number) => formatMoney(toNumber(v), true);
-const FINAL: readonly BookingStatus[] = ['LIVE', 'COMPLETED', 'CANCELLED'];
+/** The suggested fix of the latest return (newest timeline row last). */
+const suggested = (d: BookingDetail) => [...d.timeline].reverse().find((t) => t.toStatus === 'RETURNED')?.suggestedText ?? null;
+const NEXT: Partial<Record<BookingStatus, string>> = {
+  DRAFT: 'Finish the booking and pay',
+  HELD: 'Pay before the hold ends',
+  PENDING_AUTHORIZATION: 'FarmX authorizes the booking',
+  PENDING_VALIDATION: 'FarmX checks the creative',
+  PENDING_CLINICAL: 'Clinical lead checks the claim',
+  RETURNED: 'Fix the creative and resubmit',
+  SCHEDULED: 'Goes live on the first day',
+  PAUSED: 'Paused: see the reason',
+};
 
-const COLUMNS: Column<BookingRow>[] = [
-  { key: 'no', label: 'Booking', cell: (r) => <span className="font-mono text-[13px] font-semibold">{r.number}</span> },
-  { key: 'placement', label: 'Placement', cell: (r) => r.placement ?? '—' },
+const COLUMNS: Column<Booking>[] = [
+  { key: 'no', label: 'Booking', cell: (r) => <span className="font-mono text-[13px] font-semibold">{r.bookingNo}</span> },
+  { key: 'placement', label: 'Placement', cell: (r) => PLACEMENT[r.placementCode] },
   {
     key: 'dates',
     label: 'Dates',
     cell: (r) =>
-      r.from === null ? (
+      r.startDate === null ? (
         '—'
       ) : (
         <span>
-          {formatDate(r.from)} – {formatDate(r.to ?? r.from)}
-          <span className="block text-xs text-muted-foreground">{r.days} days</span>
+          {formatDate(r.startDate)} – {formatDate(r.endDate ?? r.startDate)}
+          <span className="block text-xs text-muted-foreground">{r.days.length} days</span>
         </span>
       ),
   },
   { key: 'status', label: 'Status', cell: (r) => <Pill tone={BOOKING[r.status].tone}>{BOOKING[r.status].label}</Pill> },
-  { key: 'paid', label: 'Paid', align: 'right', cell: (r) => <span className="num">{money(r.paid)}</span> },
-  { key: 'next', label: 'Next step', minWidth: 160, cell: (r) => <span className="text-xs">{r.nextStep ?? '—'}</span> },
+  { key: 'paid', label: 'Total', align: 'right', cell: (r) => <span className="num">{r.paidAt === null ? '—' : money(r.money.total)}</span> },
+  { key: 'next', label: 'Next step', minWidth: 160, cell: (r) => <span className="text-xs">{r.statusReason ?? NEXT[r.status] ?? '—'}</span> },
 ];
 
 /** @screen V-18 Bookings & status tracker (Design Book p21): every booking state, return reasons, refund, date change, GST invoice. */
@@ -60,16 +66,12 @@ export function BookingsPage() {
   const selected = params.get('booking');
   const [status, setStatus] = useState('');
   const [placement, setPlacement] = useState('');
-  const [range, setRange] = useState<DateRange>(() => rangeOf('90d'));
-  const [text, setText] = useState('');
-  const q = useDebounced(text.trim());
   const overview = useVendorQuery<AdsOverview>('getVendorAdsOverview');
-  const placements = useVendorQuery<Placement[]>('getVendorAdsPlacements');
   const query = useMemo(
-    () => ({ status: status === '' ? undefined : status, placementId: placement === '' ? undefined : placement, from: range.from, to: range.to, q: q === '' ? undefined : q }),
-    [status, placement, range, q],
+    () => ({ status: status === '' ? undefined : status, placementCode: placement === '' ? undefined : placement }),
+    [status, placement],
   );
-  const list = useVendorList<BookingRow>('getVendorAdsBookings', query);
+  const list = useVendorList<Booking>('getVendorAdsBookings', query);
   const detail = useVendorQuery<BookingDetail>('getVendorAdsBookingsById', { params: { id: selected ?? '-' } }, selected !== null);
   const resubmit = useVendorAction('postVendorAdsBookingsByIdResubmit');
   const done = () => {
@@ -92,16 +94,23 @@ export function BookingsPage() {
         }
       />
       <AdsTabs active="bookings" />
-      <PendingBanner screen={screenOf(SCREEN)} />
 
       <Section screen={SCREEN} title="Ads overview" label="Overview" state={overview}>
         {(o) => (
           <StatTiles
             items={[
-              { label: 'Ad spend', value: money(o.spend) },
-              { label: 'Bookings', value: formatNumber(o.bookings) },
-              { label: 'Live now', value: formatNumber(o.live), tone: o.live > 0 ? 'success' : 'muted' },
-              { label: 'Ad wallet', value: money(o.wallet), hint: <Link to="/ads/wallet" className="text-primary hover:underline">Top up</Link> },
+              { label: 'Ad spend this month', value: money(o.spend) },
+              { label: 'Bookings', value: formatNumber(o.bookings.total), hint: `${String(o.bookings.inReview)} in review · ${String(o.bookings.returned)} returned` },
+              { label: 'Live now', value: formatNumber(o.bookings.live), tone: o.bookings.live > 0 ? 'success' : 'muted' },
+              {
+                label: 'Ad wallet',
+                value: money(toNumber(o.wallet.cash) + toNumber(o.wallet.bonus)),
+                hint: (
+                  <Link to="/ads/wallet" className="text-primary hover:underline">
+                    {o.runwayDays === null ? 'Top up' : `About ${String(o.runwayDays)} days left · top up`}
+                  </Link>
+                ),
+              },
             ]}
           />
         )}
@@ -113,8 +122,8 @@ export function BookingsPage() {
         label="Bookings"
         source={list}
         columns={COLUMNS}
-        rowKey={(r) => r.bookingId}
-        onOpen={(r) => setParams({ booking: r.bookingId }, { replace: true })}
+        rowKey={(r) => r.id}
+        onOpen={(r) => setParams({ booking: r.id }, { replace: true })}
         toolbar={
           <>
             <FilterSelect
@@ -129,10 +138,8 @@ export function BookingsPage() {
               value={placement}
               onChange={setPlacement}
               disabled={list.pending}
-              options={[{ value: '', label: 'All placements' }, ...(placements.data ?? []).map((p) => ({ value: p.placementId, label: `${p.code} ${p.name}` }))]}
+              options={[{ value: '', label: 'All placements' }, ...(Object.keys(PLACEMENT) as PlacementCode[]).map((c) => ({ value: c, label: PLACEMENT[c] }))]}
             />
-            <DateRangeFilter value={range} onChange={setRange} disabled={list.pending} />
-            <SearchBox value={text} onChange={setText} label="Search bookings" placeholder="Booking number" disabled={list.pending} />
           </>
         }
         empty={<EmptyState compact title="No bookings match" text="Change the filters, or book a new slot." />}
@@ -140,15 +147,16 @@ export function BookingsPage() {
 
       {(detail.pending || selected !== null) && (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <Section screen={SCREEN} title="Status timeline" label={detail.data === undefined ? 'Status' : `Status · ${detail.data.number}`} state={detail}>
+          <Section screen={SCREEN} title="Status timeline" label={detail.data === undefined ? 'Status' : `Status · ${detail.data.bookingNo}`} state={detail}>
             {(d) => (
               <div className="space-y-4">
                 {d.status === 'RETURNED' && (
                   <div className="space-y-2 rounded-xl border border-danger/40 bg-danger/5 p-3 text-sm">
                     <p className="font-medium text-danger">
-                      Returned{d.returnReason === null ? '' : `: ${d.returnReason.label}`}
-                      {d.returnReason !== null && <span className="ml-1 font-mono text-xs">({d.returnReason.code})</span>}
+                      Returned{d.statusReason === null ? '' : `: ${d.statusReason}`}
+                      {d.review.returnCodes.length > 0 && <span className="ml-1 font-mono text-xs">({d.review.returnCodes.join(', ')})</span>}
                     </p>
+                    {suggested(d) !== null && <p className="text-muted-foreground">Suggested: {suggested(d)}</p>}
                     <p className="text-muted-foreground">Fix the creative, pass the checks, then send the booking back for validation.</p>
                     <div className="flex flex-wrap gap-2">
                       {d.creativeId !== null && (
@@ -161,7 +169,7 @@ export function BookingsPage() {
                         size="sm"
                         onClick={() =>
                           void resubmit
-                            .run({ params: { id: d.bookingId }, body: { creativeId: d.creativeId } })
+                            .run({ params: { id: d.id }, body: {} })
                             .then(() => {
                               resubmit.reset();
                               toast.success('Sent back for validation');
@@ -180,11 +188,11 @@ export function BookingsPage() {
                 ) : (
                   <Timeline
                     items={d.timeline.map((t) => ({
-                      key: `${t.state}-${t.at}`,
+                      key: t.id,
                       at: t.at,
-                      title: BOOKING[t.state].label,
-                      text: [t.by === null ? null : `by ${t.by}`, t.note].filter((v) => v !== null).join(' · '),
-                      tone: BOOKING[t.state].tone,
+                      title: BOOKING[t.toStatus].label,
+                      text: [t.note, t.codes.length > 0 ? t.codes.join(', ') : null].filter((v) => v !== null).join(' · '),
+                      tone: BOOKING[t.toStatus].tone,
                     }))}
                   />
                 )}
@@ -195,7 +203,7 @@ export function BookingsPage() {
           <div className="space-y-5">
             <Section screen={SCREEN} title="Cancellation policy" label="Cancel or change" state={detail}>
               {(d) =>
-                FINAL.includes(d.status) ? (
+                !OPEN.includes(d.status) ? (
                   <p className="text-sm text-muted-foreground">{BOOKING[d.status].label}: this booking can no longer be changed.</p>
                 ) : (
                   <div className="space-y-3 text-sm">
@@ -204,19 +212,23 @@ export function BookingsPage() {
                       <CancelBooking booking={d} onDone={done} />
                       <ChangeDates booking={d} onDone={done} />
                     </div>
-                    {!d.canChangeDates && <p className="text-xs text-muted-foreground">Date changes have closed for this booking.</p>}
+                    {d.serving.dateChangeUsed && <p className="text-xs text-muted-foreground">The free date change of this booking is used.</p>}
                   </div>
                 )
               }
             </Section>
-            <Section screen={SCREEN} title="Invoice" label="GST invoice" state={detail}>
+            <Section screen={SCREEN} title="Invoice" label="GST invoice and credit notes" state={detail}>
               {(d) =>
-                d.invoiceId === null ? (
+                d.documents.length === 0 ? (
                   <p className="text-sm text-muted-foreground">The ad GST invoice appears once the payment is captured.</p>
                 ) : (
-                  <DownloadButton op="getVendorAdsInvoicesById" input={{ params: { id: d.invoiceId } }} name={`farmx-ad-invoice-${d.number}.pdf`} variant="outline">
-                    <FileText /> Download invoice
-                  </DownloadButton>
+                  <div className="space-y-2">
+                    {d.documents.map((doc) => (
+                      <DownloadButton key={doc.id} op="getVendorAdsInvoicesById" input={{ params: { id: doc.id } }} name={`farmx-${doc.number}.pdf`} variant="outline">
+                        <FileText /> {doc.kind === 'INVOICE' ? 'Invoice' : 'Credit note'} {doc.number} · {money(doc.total)}
+                      </DownloadButton>
+                    ))}
+                  </div>
                 )
               }
             </Section>

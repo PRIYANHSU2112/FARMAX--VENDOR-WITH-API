@@ -7,10 +7,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/states';
 import { DataTable, type Column } from '@/components/data/DataTable';
 import { DownloadButton } from '@/components/data/DownloadButton';
-import { PendingBanner } from '@/components/data/PendingApi';
 import { Section } from '@/components/data/Section';
 import { Trend } from '@/components/data/Trend';
-import { screenOf } from '@/config/lookup';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatMoney, toNumber } from '@/lib/format';
 
@@ -24,10 +22,10 @@ const monthOf = (d: Date) => `${String(d.getFullYear())}-${String(d.getMonth() +
 const lastMonth = () => monthOf(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
 
 const DEDUCTIONS: Column<Deduction>[] = [
-  { key: 'type', label: 'Deduction', cell: (d) => <span className="font-medium">{d.label}</span> },
+  { key: 'type', label: 'Deduction', cell: (d) => (<span><span className="block font-medium">{d.label}</span><span className="text-xs text-muted-foreground">{d.reason}</span></span>) },
   { key: 'at', label: 'Date', cell: (d) => formatDateTime(d.at) },
   { key: 'amount', label: 'Amount', align: 'right', cell: (d) => <span className="num font-semibold">{money(d.amount)}</span> },
-  { key: 'gst', label: 'GST', align: 'right', cell: (d) => <span className="num">{money(d.gst)}</span> },
+  { key: 'gst', label: 'GST', align: 'right', cell: (d) => <span className="num">{d.gst === null ? '—' : money(d.gst)}</span> },
   {
     key: 'doc',
     label: 'GST document',
@@ -59,12 +57,12 @@ export function StatementPage() {
         description="Everything that moved your balance in one month"
         actions={<input type="month" aria-label="Month" value={month} max={monthOf(new Date())} onChange={(e) => e.target.value !== '' && setMonth(e.target.value)} className="field-input h-10 w-auto" />}
       />
-      <PendingBanner screen={screenOf(SCREEN)} />
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Section screen={SCREEN} title="Opening to closing statement" label="Statement" state={statement}>
           {(s) => {
-            const lines: [string, string, number][] = [
+            // TDS / TCS rows appear once FarmX computes them (null today).
+            const lines = ([
               ['Opening balance', s.opening, 0],
               ['Sales', s.sales, 1],
               ['Reversals', s.reversals, -1],
@@ -72,7 +70,7 @@ export function StatementPage() {
               ['TDS', s.tds, -1],
               ['TCS', s.tcs, -1],
               ['Payouts', s.payouts, -1],
-            ];
+            ] as [string, string | null, number][]).filter((l): l is [string, string, number] => l[1] !== null);
             const max = Math.max(...lines.map(([, v]) => Math.abs(toNumber(v))), 1);
             return (
               <div className="space-y-2">

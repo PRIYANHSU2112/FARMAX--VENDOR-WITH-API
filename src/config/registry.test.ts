@@ -25,6 +25,11 @@ describe('API registry = API List rows #1–204', () => {
     for (const o of ops) if (o.live !== null) expect(o.live.path, `#${String(o.n)}`).toMatch(/^\/v1\//);
     for (const a of Object.values(AUX)) expect(ops.some((o) => o.n === a.supports && o.live !== null)).toBe(true);
   });
+
+  // D-79 P11 gate: the portal ships on the real backend only (sample data answers nothing a screen calls).
+  it('every endpoint a web screen calls is live (no pending ui op)', () => {
+    expect(ops.filter((o) => o.scope === 'ui' && o.live === null).map((o) => `#${String(o.n)} ${o.method} ${o.path}`)).toEqual([]);
+  });
 });
 
 describe('screens = Screen List vendor rows', () => {
@@ -68,7 +73,10 @@ const code = files(SRC)
   .join('\n');
 
 /** Endpoints a built screen may still leave unused, each with its reason. */
-const ALLOWED_UNUSED: Record<number, string> = {};
+const ALLOWED_UNUSED: Record<number, string> = {
+  161: 'Same answer as #160 (summary, funnel and by-territory are one read); the page calls #160 once',
+  162: 'Same answer as #160; the page calls #160 once',
+};
 
 describe('coverage gate', () => {
   const built = new Set([...code.matchAll(/@screen ((?:C|V)-\d+[a-d]?)\b/g)].map((m) => m[1]));

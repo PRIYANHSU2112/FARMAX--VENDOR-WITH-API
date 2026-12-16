@@ -31,7 +31,7 @@ const STATUS: Record<IncidentStatus, { label: string; tone: StatTone }> = {
 };
 
 const COLUMNS: Column<IncidentRow>[] = [
-  { key: 'id', label: 'Incident', cell: (r) => <span className="font-mono text-[13px] font-semibold">{r.incidentId}</span> },
+  { key: 'id', label: 'Incident', cell: (r) => <span className="font-mono text-[13px] font-semibold">{r.incidentNo}</span> },
   {
     key: 'item',
     label: 'Item · batch',
@@ -95,17 +95,22 @@ export function DamagedGoodsPage() {
 
       {(detail.pending || selected !== null) && (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <Section screen={SCREEN} title="Evidence viewer" label={detail.data === undefined ? 'Evidence' : `Evidence · ${detail.data.incidentId}`} state={detail}>
+          <Section screen={SCREEN} title="Evidence viewer" label={detail.data === undefined ? 'Evidence' : `Evidence · ${detail.data.incidentNo}`} state={detail}>
             {(d) => (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  {d.item} · batch <span className="font-mono">{d.batch}</span> ·{' '}
-                  <Link to={`/consignments/${encodeURIComponent(d.consignmentId)}`} className="text-primary hover:underline">
-                    consignment {d.consignmentId}
-                  </Link>
+                  {d.item} · batch <span className="font-mono">{d.batch ?? '—'}</span>
+                  {d.consignmentId !== null && (
+                    <>
+                      {' · '}
+                      <Link to={`/consignments/${encodeURIComponent(d.consignmentId)}`} className="text-primary hover:underline">
+                        view consignment
+                      </Link>
+                    </>
+                  )}
                 </p>
                 {d.photos.length === 0 ? (
-                  <EmptyState compact title="No photos" />
+                  <EmptyState compact title={d.evidenceCount > 0 ? `${String(d.evidenceCount)} photos kept by the FarmX warehouse` : 'No photos'} />
                 ) : (
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {d.photos.map((p) => (

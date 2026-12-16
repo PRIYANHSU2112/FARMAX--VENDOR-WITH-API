@@ -1,5 +1,5 @@
 import { BookOpen, FileSpreadsheet, Info, Upload, Wrench } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 
@@ -17,13 +17,20 @@ import { Pill } from '@/components/data/Pill';
 import { Segmented } from '@/components/data/Segmented';
 import { Button } from '@/components/ui/button';
 import { screenOf } from '@/config/lookup';
-import { fileForm } from '@/lib/files';
+import { fileBase64 } from '@/lib/files';
 import { formatDateTime, formatNumber } from '@/lib/format';
 
 import { RowFixSheet } from './parts/RowFixSheet';
 import type { UploadDetail, UploadRow, ValidationRow } from './types';
 
 const SCREEN = 'V-04b';
+const MAX_BYTES = 2 * 1024 * 1024;
+const ROW_STATE = {
+  GOOD: { label: 'Good · FarmX reviews it', tone: 'success' },
+  WAITING: { label: 'Waiting for your fix', tone: 'warning' },
+  APPROVED: { label: 'Approved by FarmX', tone: 'success' },
+  REJECTED: { label: 'Not accepted', tone: 'danger' },
+} as const;
 const SHEET_ACCEPT = '.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv';
 
 const UPLOADS: Column<UploadRow>[] = [
@@ -37,6 +44,8 @@ const UPLOADS: Column<UploadRow>[] = [
     cell: (r) =>
       r.status === 'VALIDATING' ? (
         <Pill tone="info">Checking</Pill>
+      ) : r.status === 'FAILED' ? (
+        <Pill tone="danger">Could not read</Pill>
       ) : (
         <span className="num text-sm">
           <span className="text-success">{formatNumber(r.rowsGood)} good</span> · <span className={r.rowsWaiting > 0 ? 'text-warning' : ''}>{formatNumber(r.rowsWaiting)} waiting</span>
@@ -49,17 +58,41 @@ const UPLOADS: Column<UploadRow>[] = [
 export function ProductInfoPage() {
   const [params, setParams] = useSearchParams();
   const selected = params.get('upload');
-  const [show, setShow] = useState<'WAITING' | 'GOOD' | 'ALL'>('WAITING');
+  const [show, setShow] = useState<'WAITING' | 'GOOD' | 'ALL'>('ALL');
   const [fixing, setFixing] = useState<ValidationRow | null>(null);
   const history = useVendorList<UploadRow>('getVendorProductInfoUploads');
   const detail = useVendorQuery<UploadDetail>('getVendorProductInfoUploadsById', { params: { id: selected ?? '-' } }, selected !== null);
   const upload = useVendorAction<UploadRow>('postVendorProductInfoUploads');
   const open = (id: string) => setParams({ upload: id }, { replace: true });
+  const checking = detail.data?.status === 'VALIDATING';
+  // The file is checked by a job within seconds: look again until it is done.
+  useEffect(() => {
+    if (!checking) return;
+    const t = setTimeout(() => {
+      void detail.refetch();
+      void history.refetch();
+    }, 2_000);
+    return () => clearTimeout(t);
+  }, [checking, detail, history]);
+  const send = async (file: File) => {
+    if (file.size > MAX_BYTES) throw new Error('The file must be at most 2 MB: split it into smaller files');
+    const u = await upload.run({ body: { fileName: file.name, content: await fileBase64(file) } });
+    upload.reset();
+    toast.success('File received: checking each row');
+    void history.refetch();
+    open(u.uploadId);
+  };
 
   const rowColumns: Column<ValidationRow>[] = [
     { key: 'no', label: 'Row', cell: (r) => <span className="num font-mono">{r.rowNo}</span> },
     { key: 'product', label: 'Product', cell: (r) => <span className="font-medium">{r.product}</span> },
-    { key: 'state', label: 'State', cell: (r) => <Pill tone={r.state === 'GOOD' ? 'success' : 'warning'}>{r.state === 'GOOD' ? 'Good · goes ahead' : 'Waiting'}</Pill> },
+    { key: 'state', label: 'State', cell: (r) => (
+        <span>
+          <Pill tone={ROW_STATE[r.state].tone}>{ROW_STATE[r.state].label}</Pill>
+          {r.decisionNote !== null && <span className="mt-0.5 block text-xs text-muted-foreground">{r.decisionNote}</span>}
+        </span>
+      ),
+    },
     {
       key: 'errors',
       label: 'Field errors',
@@ -99,7 +132,7 @@ export function ProductInfoPage() {
         {/* @part Template and Listing Guide */}
         <Panel title="Template and Listing Guide" hint="Fill one row per pack size">
           <div className="flex flex-wrap gap-2">
-            <DownloadButton op="getVendorProductInfoTemplate" input={{ query: { file: 'template' } }} name="farmx-product-template.xlsx">
+            <DownloadButton op="getVendorProductInfoTemplate" input={{ query: { file: 'template' } }} name="farmx-product-template.csv">
               <FileSpreadsheet /> Template
             </DownloadButton>
             <DownloadButton op="getVendorProductInfoTemplate" input={{ query: { file: 'listing-guide' } }} name="farmx-listing-guide.pdf">
@@ -113,17 +146,7 @@ export function ProductInfoPage() {
             <FilePickButton
               action={upload}
               accept={SHEET_ACCEPT}
-              onFile={(file) =>
-                void upload
-                  .run({ body: fileForm(file) })
-                  .then((u) => {
-                    upload.reset();
-                    toast.success('File received: checking each row');
-                    void history.refetch();
-                    open(u.uploadId);
-                  })
-                  .catch((e: unknown) => toast.error(errorMessage(e)))
-              }
+              onFile={(file) => void send(file).catch((e: unknown) => toast.error(errorMessage(e)))}
             >
               <Upload /> Upload product file
             </FilePickButton>
@@ -149,11 +172,11 @@ export function ProductInfoPage() {
           screen={SCREEN}
           title="Row-by-row validation"
           label={detail.data === undefined ? 'Row-by-row validation' : `Rows of ${detail.data.fileName}`}
-          hint="Good rows go ahead; rows with errors wait until fixed"
+          hint={detail.data?.status === 'FAILED' ? (detail.data.failReason ?? 'The file could not be read') : detail.data !== undefined && detail.data.ignoredColumns.length > 0 ? `Not read: ${detail.data.ignoredColumns.join(', ')}` : 'Good rows go to FarmX for review; rows with errors wait until fixed'}
           source={{ ...detail, data: detail.data?.rows }}
           columns={rowColumns}
           rowKey={(r) => r.rowId}
-          rows={(rows) => (show === 'ALL' ? rows : rows.filter((r) => r.state === show))}
+          rows={(rows) => (show === 'ALL' ? rows : rows.filter((r) => (show === 'GOOD' ? r.state === 'GOOD' || r.state === 'APPROVED' : r.state === show)))}
           toolbar={
             <Segmented
               label="Rows"

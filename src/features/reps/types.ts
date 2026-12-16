@@ -19,6 +19,7 @@ export interface RepWeek {
     callTypes: CallType[];
     pinCodes: string[];
     /** Back-up rep that takes the leads during leave. */
+    backupRepId: string | null;
     backupRep: string | null;
     windows: Window[];
     slots: { slotId: string; date: string; start: string; end: string; state: 'BOOKED' | 'OPEN' | 'VISIT' | 'BLOCKED'; label: string | null }[];

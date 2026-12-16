@@ -6,7 +6,7 @@ import { formatDate, formatInrShort, toNumber } from '@/lib/format';
 import type { DashboardView } from '../types';
 
 /** Four settlement tiles of the home board: settled today, in today's run, deductions, next payout. */
-export function SettlementStrip({ s }: { s: DashboardView['settlement'] }) {
+export function SettlementStrip({ s }: { s: NonNullable<DashboardView['settlement']> }) {
   const tiles = [
     { label: 'Settled today', value: formatInrShort(toNumber(s.settledToday)), icon: Wallet, tone: 'text-success bg-success/12' },
     { label: "In today's run", value: formatInrShort(toNumber(s.inTodaysRun)), icon: Hourglass, tone: 'text-primary-2 bg-primary-soft' },

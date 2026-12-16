@@ -59,10 +59,10 @@ export function ConsignmentDetailPage() {
               Consignments
             </Link>
             <ChevronRight className="size-3.5" aria-hidden />
-            <span className="font-mono">{id}</span>
+            <span className="font-mono">{d?.number ?? '…'}</span>
           </nav>
         }
-        title={d === undefined ? id : `${d.consignmentId} · ${d.node}`}
+        title={d === undefined ? 'Consignment' : `${d.number} · ${d.node}`}
         description={d === undefined ? undefined : (d.risk ?? `Received ${formatDate(d.receivedAt)}`)}
       />
       <PendingBanner screen={screenOf(SCREEN)} />

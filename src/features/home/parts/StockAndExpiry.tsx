@@ -4,7 +4,7 @@ import { formatInrShort, formatNumber, toNumber } from '@/lib/format';
 
 import type { DashboardView } from '../types';
 
-export function StockByNode({ rows }: { rows: DashboardView['stockByNode'] }) {
+export function StockByNode({ rows }: { rows: NonNullable<DashboardView['stockByNode']> }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {rows.map((n) => (
@@ -38,7 +38,7 @@ const TIERS = [
 ] as const;
 
 /** Expiry traffic light: value by tier as one bar + projected write-off. */
-export function ExpiryTrafficLight({ rows, writeOff }: { rows: DashboardView['expiry']; writeOff: string | null }) {
+export function ExpiryTrafficLight({ rows, writeOff }: { rows: NonNullable<DashboardView['expiry']>; writeOff: string | null }) {
   const parts = TIERS.map((t) => ({ ...t, value: toNumber(rows.find((r) => r.tier === t.key)?.value) }));
   const total = parts.reduce((a, p) => a + p.value, 0);
   return (

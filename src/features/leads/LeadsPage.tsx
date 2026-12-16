@@ -1,8 +1,10 @@
 import { FileSpreadsheet, FileText, Mail } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 
+import { api } from '@/api/client';
 import { errorMessage } from '@/api/errors';
 import type { MasterItem } from '@/api/master';
 import { isServed, useVendorAction, useVendorList, useVendorQuery } from '@/api/vendor';
@@ -25,7 +27,7 @@ import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import { useDebounced } from '@/lib/useDebounced';
 
-import { STATUS } from './parts/labels';
+import { STATUS, productOptions, topTerritories } from './parts/labels';
 import { LeadCard } from './parts/LeadCard';
 import { LeadsTabs } from './parts/LeadsTabs';
 import { useRepOptions } from './parts/reps';
@@ -80,8 +82,12 @@ export function LeadsPage() {
   const list = useVendorList<LeadRow>('getVendorLeads', query);
   const detail = useVendorQuery<LeadDetail>('getVendorLeadsById', { params: { id: selected ?? '-' } }, selected !== null);
   const digest = useVendorAction('putVendorLeadsDigest');
-  // No read of the digest setting is documented, so the toggle starts unset.
-  const [digestOn, setDigestOn] = useState<'ON' | 'OFF' | 'UNKNOWN'>('UNKNOWN');
+  const digestState = useQuery({
+    queryKey: ['getVendorLeadsDigest'],
+    queryFn: async ({ signal }) => (await api.aux<{ enabled: boolean }>('getVendorLeadsDigest', { signal })).data,
+  });
+  const [digestPick, setDigestOn] = useState<'ON' | 'OFF' | 'UNKNOWN'>('UNKNOWN');
+  const digestOn = digestPick !== 'UNKNOWN' || digestState.data === undefined ? digestPick : digestState.data.enabled ? 'ON' : 'OFF';
   const today = isoDay(new Date());
   const done = () => {
     void detail.refetch();
@@ -118,13 +124,13 @@ export function LeadsPage() {
               ]}
             />
             <FilterSelect label="Rep" value={rep} onChange={setRep} disabled={list.pending} options={[{ value: '', label: 'All reps' }, ...reps.map((r) => ({ value: r.repId, label: r.name }))]} />
-            <FilterSelect label="Product" value={product} onChange={setProduct} disabled={list.pending} options={[{ value: '', label: 'All products' }, ...products.rows.map((p) => ({ value: p.itemId, label: p.name }))]} />
+            <FilterSelect label="Product" value={product} onChange={setProduct} disabled={list.pending} options={[{ value: '', label: 'All products' }, ...productOptions(products.rows)]} />
             <FilterSelect
               label="Territory"
               value={territory}
               onChange={setTerritory}
               disabled={list.pending}
-              options={[{ value: '', label: 'All territories' }, ...(territories.data ?? []).map((t) => ({ value: t.code, label: t.label }))]}
+              options={[{ value: '', label: 'All territories' }, ...topTerritories(territories.data)]}
             />
             <SearchBox value={text} onChange={setText} label="Search leads" placeholder="Lead number or product" disabled={list.pending} />
           </>

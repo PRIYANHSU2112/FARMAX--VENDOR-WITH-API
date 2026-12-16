@@ -11,6 +11,9 @@ const SignInPage = lazyPage(() => import('@/features/auth/pages/SignInPage').the
 const ForgotPasswordPage = lazyPage(() =>
   import('@/features/auth/pages/ForgotPasswordPage').then((m) => m.ForgotPasswordPage),
 );
+const AcceptInvitePage = lazyPage(() =>
+  import('@/features/auth/pages/AcceptInvitePage').then((m) => m.AcceptInvitePage),
+);
 const FirstSignInPage = lazyPage(() =>
   import('@/features/auth/pages/FirstSignInPage').then((m) => m.FirstSignInPage),
 );
@@ -132,6 +135,7 @@ export const router = createBrowserRouter([
   { path: '/sign-in', element: <SignInPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/first-sign-in', element: <FirstSignInPage /> },
+  { path: '/accept-invite', element: <AcceptInvitePage /> },
   ...publicRoutes,
   {
     element: <RequireAuth />,

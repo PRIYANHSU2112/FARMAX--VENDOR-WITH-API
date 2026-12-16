@@ -1,13 +1,13 @@
 import type { IsoDateTime } from '@/api/types';
 import type { VendorRole } from '@/config/screens';
 
-/* UI data needs of V-14a / V-14b (Design Book p18). No schema is documented: confirm with the backend. */
+/* vendor-service D-79 P4 (#112–116), through auth. */
 
 /** GET /vendor/users (API #112). */
 export interface VendorUser {
   userId: string;
   name: string;
-  email: string;
+  email: string | null;
   mobileMasked: string | null;
   role: VendorRole;
   mfa: 'ON' | 'OFF';

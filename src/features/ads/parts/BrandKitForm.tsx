@@ -3,35 +3,46 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { errorMessage } from '@/api/errors';
-import { uploadCreative } from '@/api/upload';
 import { useVendorAction } from '@/api/vendor';
 import { FileUpload } from '@/components/common/FileUpload';
-import { FormField } from '@/components/common/FormField';
 import { ActionButton } from '@/components/data/ActionButton';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/cn';
 
 import type { BrandKit } from '../types';
-import { CREATIVE_RULE } from './useAssetUpload';
+import { CREATIVE_RULE, useAssetUpload } from './useAssetUpload';
 
 const MAX_COLOURS = 6;
+const FONTS = ['Urbanist', 'Inter', 'Poppins', 'Roboto', 'Noto Sans'] as const;
+const MAX_FONTS = 3;
 
 /** Logo, colours and fonts the templates use (API #144 → #145). */
 export function BrandKitForm({ kit, onSaved }: { kit: BrandKit; onSaved: () => void }) {
   const save = useVendorAction('putVendorBrandKit');
+  const { upload, receiptOf } = useAssetUpload();
   const [logo, setLogo] = useState(kit.logoUrl === null ? [] : [kit.logoUrl]);
   const [colors, setColors] = useState(kit.colors);
-  const [fonts, setFonts] = useState(kit.fonts.join(', '));
-  const fontList = fonts
-    .split(',')
-    .map((f) => f.trim())
-    .filter((f) => f !== '');
-  const dirty = JSON.stringify({ l: logo[0] ?? null, c: colors, f: fontList }) !== JSON.stringify({ l: kit.logoUrl, c: kit.colors, f: kit.fonts });
+  const [fonts, setFonts] = useState(kit.fonts);
+  const logoNow = logo[0] ?? null;
+  const dirty = JSON.stringify({ l: logoNow, c: colors, f: fonts }) !== JSON.stringify({ l: kit.logoUrl, c: kit.colors, f: kit.fonts });
+  const toggleFont = (f: string) => setFonts((all) => (all.includes(f) ? all.filter((x) => x !== f) : all.length < MAX_FONTS ? [...all, f] : all));
+
+  const submit = () => {
+    const newLogo = logoNow !== null && logoNow !== kit.logoUrl ? receiptOf(logoNow) : undefined;
+    const body = { colors, fonts, ...(newLogo !== undefined && { logoReceipt: newLogo }), ...(logoNow === null && kit.logoUrl !== null && { removeLogo: true }) };
+    void save
+      .run({ body })
+      .then(() => {
+        save.reset();
+        toast.success('Brand kit saved');
+        onSaved();
+      })
+      .catch((e: unknown) => toast.error(errorMessage(e)));
+  };
 
   return (
     <div className="space-y-4">
-      {/* The save stays off while API #145 is missing, so a logo is never stored without its kit. */}
-      <FileUpload label="Logo" rule={CREATIVE_RULE} value={logo} onChange={setLogo} upload={uploadCreative} disabled={save.pending} />
+      <FileUpload label="Logo" rule={CREATIVE_RULE} value={logo} onChange={setLogo} upload={upload} disabled={save.busy} />
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Colours</legend>
         <div className="flex flex-wrap items-center gap-2">
@@ -50,24 +61,23 @@ export function BrandKitForm({ kit, onSaved }: { kit: BrandKit; onSaved: () => v
           )}
         </div>
       </fieldset>
-      <FormField id="bk-fonts" label="Fonts" help="Comma separated, for example Urbanist, Inter">
-        <Input id="bk-fonts" value={fonts} maxLength={120} onChange={(e) => setFonts(e.target.value)} />
-      </FormField>
-      <ActionButton
-        action={save}
-        className="w-full"
-        disabled={!dirty}
-        onClick={() =>
-          void save
-            .run({ body: { logoUrl: logo[0] ?? null, colors, fonts: fontList } })
-            .then(() => {
-              save.reset();
-              toast.success('Brand kit saved');
-              onSaved();
-            })
-            .catch((e: unknown) => toast.error(errorMessage(e)))
-        }
-      >
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Fonts (up to {MAX_FONTS})</legend>
+        <div className="flex flex-wrap gap-2">
+          {FONTS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={fonts.includes(f)}
+              onClick={() => toggleFont(f)}
+              className={cn('rounded-full border px-3 py-1 text-sm', fonts.includes(f) ? 'border-primary bg-primary-soft font-medium' : 'hover:bg-surface-muted')}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <ActionButton action={save} className="w-full" disabled={!dirty} onClick={submit}>
         <Save /> Save brand kit
       </ActionButton>
     </div>

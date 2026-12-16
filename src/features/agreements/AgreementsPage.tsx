@@ -20,10 +20,13 @@ import type { AgreementCard, AgreementDetail, AgreementStatus } from './types';
 const SCREEN = 'V-04a';
 
 const STATUS: Record<AgreementStatus, { label: string; tone: StatTone }> = {
-  PENDING_SIGNATURE: { label: 'Waiting for your signature', tone: 'warning' },
-  SIGNED: { label: 'Signed · FarmX to countersign', tone: 'info' },
-  COUNTERSIGNED: { label: 'Signed and countersigned', tone: 'success' },
+  SENT: { label: 'Waiting for your acceptance', tone: 'warning' },
+  ACCEPTED: { label: 'Accepted · FarmX to countersign', tone: 'info' },
+  ACTIVE: { label: 'Active · countersigned', tone: 'success' },
+  DECLINED: { label: 'Declined', tone: 'muted' },
   EXPIRED: { label: 'Expired', tone: 'danger' },
+  TERMINATED: { label: 'Terminated', tone: 'danger' },
+  SUPERSEDED: { label: 'Replaced by a newer version', tone: 'muted' },
 };
 
 type Rate = AgreementDetail['rates'][number];
@@ -48,7 +51,7 @@ function Card({ c, active, onPick }: { c: AgreementCard; active: boolean; onPick
         </span>
         <div className="min-w-0">
           <p className="font-display font-semibold">{c.title}</p>
-          <p className="text-xs text-muted-foreground">{humanize(c.kind)}</p>
+          <p className="text-xs text-muted-foreground">{`${humanize(c.kind)} · ${c.agreementNo}`}</p>
         </div>
       </div>
       <Pill tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Pill>
@@ -64,6 +67,7 @@ function Card({ c, active, onPick }: { c: AgreementCard; active: boolean; onPick
           <dd className={cn('font-medium', c.renewalDue && 'text-warning')}>{c.renewalDate === null ? '—' : formatDate(c.renewalDate)}</dd>
         </div>
       </dl>
+      {c.status === 'SENT' && c.acceptBy !== null && <p className="text-xs text-warning">Accept by {formatDate(c.acceptBy)}</p>}
       {c.renewalDue && (
         <p className="flex items-center gap-1.5 text-xs text-warning">
           <CalendarClock className="size-3.5" /> Renewal due: FarmX will send the new terms
@@ -73,7 +77,7 @@ function Card({ c, active, onPick }: { c: AgreementCard; active: boolean; onPick
   );
 }
 
-/** @screen V-04a Agreements (Design Book p7): cards, viewer with risk clauses, Aadhaar e-sign, signed PDF. */
+/** @screen V-04a Agreements (Design Book p7): cards, viewer with risk clauses, OTP-confirmed acceptance, PDF. */
 export function AgreementsPage() {
   const [params, setParams] = useSearchParams();
   const list = useVendorQuery<AgreementCard[]>('getVendorAgreements');
@@ -128,13 +132,13 @@ export function AgreementsPage() {
             )}
           </Section>
           <div className="space-y-5">
-            <Section screen={SCREEN} title="Acknowledge and Aadhaar e-sign" label="Sign" state={detail}>
+            <Section screen={SCREEN} title="Accept with mobile OTP" label="Accept" state={detail}>
               {(a) => <EsignPanel key={a.agreementId} agreement={a} onSigned={refresh} />}
             </Section>
-            <Section screen={SCREEN} title="Download signed PDF" label="Signed copy" state={detail}>
+            <Section screen={SCREEN} title="Download PDF" label="Copy" state={detail}>
               {(a) =>
-                a.status === 'PENDING_SIGNATURE' ? (
-                  <p className="text-sm text-muted-foreground">Available once you have signed.</p>
+                a.status === 'SENT' ? (
+                  <p className="text-sm text-muted-foreground">Available once you have accepted.</p>
                 ) : (
                   <DownloadButton op="getVendorAgreementsByIdDownload" input={{ params: { id: a.agreementId } }} name={`farmx-agreement-${a.agreementId}.pdf`} className="w-full" />
                 )

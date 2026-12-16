@@ -8,6 +8,8 @@ export interface MasterItem {
   /** Document types: required for every vendor, or only for some categories (drug licence). */
   mandatory?: boolean;
   kind?: 'DOCUMENT' | 'CERTIFICATION';
-  /** Territories: parent district or state. */
-  parent?: string;
+  /** Territories (#19): null = a FarmX territory (code = farm territory code); a mandal names its territory. */
+  parent?: string | null;
+  /** Territories: district name. */
+  district?: string | null;
 }

@@ -34,8 +34,8 @@ describe('paths and queries', () => {
 describe('client', () => {
   it('a documented endpoint that is not built makes no request', async () => {
     const { client, fetch } = setup([]);
-    await expect(client.op('getVendorDashboard')).rejects.toBeInstanceOf(PendingApiError);
-    await expect(client.op('getVendorDashboard')).rejects.toMatchObject({ code: 'PENDING_API', op: { n: 36 } });
+    await expect(client.op('postDevices')).rejects.toBeInstanceOf(PendingApiError);
+    await expect(client.op('postDevices')).rejects.toMatchObject({ code: 'PENDING_API', op: { n: 13 } });
     expect(fetch).not.toHaveBeenCalled();
   });
 

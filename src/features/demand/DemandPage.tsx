@@ -173,14 +173,18 @@ export function DemandPage() {
         >
           {(f) => (
             <div className="space-y-4">
-              <StatTiles
-                cols={3}
-                items={[
-                  { label: 'Accuracy', value: `${f.accuracyPct.toFixed(0)}%`, tone: f.accuracyPct >= 80 ? 'success' : 'warning', icon: Target },
-                  { label: 'Weeks of cover', value: f.weeksOfCover.toFixed(1), tone: f.weeksOfCover < 2 ? 'danger' : 'info', icon: Layers },
-                  { label: 'Basis', value: <span className="text-sm font-medium">{f.basis}</span>, icon: Gauge },
-                ]}
-              />
+              {f.status === 'INSUFFICIENT_DATA' ? (
+                <EmptyState compact title="Not enough sales history yet" text={`${String(f.weeksAvailable)} of ${String(f.weeksNeeded)} weeks of sales so far. Your weekly sales are shown below.`} />
+              ) : (
+                <StatTiles
+                  cols={3}
+                  items={[
+                    { label: 'Accuracy', value: f.accuracyPct === null ? '—' : `${f.accuracyPct.toFixed(0)}%`, tone: f.accuracyPct !== null && f.accuracyPct >= 80 ? 'success' : 'warning', icon: Target },
+                    { label: 'Weeks of cover', value: f.weeksOfCover === null ? '—' : f.weeksOfCover.toFixed(1), tone: f.weeksOfCover !== null && f.weeksOfCover < 2 ? 'danger' : 'info', icon: Layers },
+                    { label: 'Basis', value: <span className="text-sm font-medium">{f.basis}</span>, icon: Gauge },
+                  ]}
+                />
+              )}
               <Trend
                 data={f.points}
                 x="period"
@@ -197,7 +201,7 @@ export function DemandPage() {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Section screen={SCREEN} title="Territory heat table" label="Off-take by territory" hint="Your own sales only" state={heat} idle={idle}>
+        <Section screen={SCREEN} title="Territory heat table" label="Off-take by territory" hint="Your own sales only; blank where fewer than 25 farms bought" state={heat} idle={idle}>
           {(h) =>
             h.rows.length === 0 ? (
               <EmptyState compact title="No territory sales yet" />
@@ -212,9 +216,13 @@ export function DemandPage() {
           }
         </Section>
         <Section screen={SCREEN} title="Seasonal index" hint="100 = an average month" state={season} idle={idle}>
-          {(s) => (
-            <Trend data={s.months} x="month" series={[{ key: 'index', label: 'Index', color: 'var(--flame, var(--primary))', kind: 'bar' }]} height={240} />
-          )}
+          {(s) =>
+            s.status === 'INSUFFICIENT_DATA' ? (
+              <EmptyState compact title="Not enough sales history yet" text={`${String(s.monthsAvailable)} of 12 months of sales so far.`} />
+            ) : (
+              <Trend data={s.months} x="month" series={[{ key: 'index', label: 'Index', color: 'var(--flame, var(--primary))', kind: 'bar' }]} height={240} />
+            )
+          }
         </Section>
       </div>
 

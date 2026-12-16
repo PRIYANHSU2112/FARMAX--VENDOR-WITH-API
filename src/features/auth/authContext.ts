@@ -19,7 +19,7 @@ export interface Me {
   mustChangePassword: boolean;
 }
 
-/** Answer of POST /v1/auth/auth/admin/login (password sign-in of INTERNAL and VENDOR users). */
+/** Answer of POST /v1/auth/auth/vendor/session (password sign-in of VENDOR users). */
 export type LoginAnswer =
   | ({ status: 'authenticated' } & SessionTokens)
   | { status: 'mfa_required'; challengeId: string; methods: string[]; expiresIn: number }
@@ -49,9 +49,11 @@ export interface AuthContextValue {
   signIn: (identifier: string, password: string) => Promise<SignInResult>;
   verifyMfa: (
     challengeId: string,
-    input: { code: string } | { recoveryCode: string },
+    input: { code: string; method?: 'totp' | 'sms' } | { recoveryCode: string },
   ) => Promise<void>;
-  /** Tokens from the first TOTP confirm (enrolment) start the session. */
+  /** SMS code to the registered mobile (vendor users with a phone, API #6). */
+  sendSmsCode: (challengeId: string) => Promise<{ phone: string; expiresIn: number; resendAfter: number }>;
+  /** A session answer (sign-in, MFA) starts the session. */
   begin: (tokens: SessionTokens) => Promise<void>;
   signOut: () => Promise<void>;
   /** Reads the profile again (after a password change …). */

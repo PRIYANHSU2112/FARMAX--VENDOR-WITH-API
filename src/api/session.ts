@@ -2,16 +2,15 @@ import { ApiError, SessionEndedError, toApiError } from './errors';
 import { OPS } from './ops';
 
 /**
- * Vendor session. auth-service keeps its HttpOnly cookie session for INTERNAL users only, so a VENDOR
- * user gets both tokens as JSON. Both live in memory only, never in browser storage.
+ * Vendor session (D-79): auth-service keeps the refresh token in an HttpOnly cookie of
+ * /v1/auth/auth/vendor/session (allowed only from VENDOR_PORTAL_ORIGIN with the x-farmx-vendor
+ * header). The access token lives in memory only, never in browser storage; a reload gets a new one
+ * from the cookie.
  *
  * Rotation kills the previous tokens at once, and re-using an old refresh token revokes the whole
  * session family. So tabs must never rotate at the same time and must share the result: Web Locks
- * serialize the refresh, BroadcastChannel shares the tokens, and a generation counter in localStorage
- * (a number, not a secret) tells a waiting tab that another tab has already rotated.
- *
- * shortcut: closing or reloading the last open tab means signing in again; upgrade when auth-service
- * offers a vendor cookie session (HttpOnly refresh cookie, like /auth/admin/session).
+ * serialize the refresh, BroadcastChannel shares the access token, and a generation counter in
+ * localStorage (a number, not a secret) tells a waiting tab that another tab has already rotated.
  */
 export interface SessionUser {
   id: string;
@@ -21,18 +20,19 @@ export interface SessionUser {
   mustChangePassword: boolean;
 }
 
-/** AuthTokens of auth-service (sign-in, MFA verify, refresh, first TOTP confirm). */
+/** Session answer of auth-service (sign-in, MFA, refresh): the refresh token stays in the cookie. */
 export interface SessionTokens {
   accessToken: string;
   /** Seconds. */
   expiresIn: number;
-  refreshToken: string;
   user?: SessionUser;
 }
 
+/** Header the vendor session routes require (with the Origin allowlist): a cross-site form cannot send it. */
+export const VENDOR_WEB_HEADER = 'x-farmx-vendor';
+
 interface TokenState {
   token: string;
-  refreshToken: string;
   /** Epoch ms. */
   expiresAt: number;
   user: SessionUser | null;
@@ -89,13 +89,11 @@ export function createSession(deps: SessionDeps) {
       if (state === null || m.gen > state.gen)
         adopt({
           token: m.token,
-          refreshToken: m.refreshToken,
           expiresAt: m.expiresAt,
           user: m.user,
           gen: m.gen,
         });
     } else if (m.t === 'ask') {
-      // Answered even when the access token has expired: the refresh token may still be good.
       if (state !== null) deps.channel.post({ t: 'token', ...state });
     } else clear(m.reason);
   });
@@ -106,7 +104,6 @@ export function createSession(deps: SessionDeps) {
     deps.writeGen(gen);
     const next: TokenState = {
       token: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
       expiresAt: deps.now() + tokens.expiresIn * 1000,
       user: tokens.user ?? state?.user ?? null,
       gen,
@@ -132,15 +129,13 @@ export function createSession(deps: SessionDeps) {
   };
 
   const rotate = async (): Promise<string> => {
+    // null = page load with no open tab: the cookie (if any) is the only session.
     const before = state;
-    // Nothing to rotate: first visit, or every tab of the session was closed.
-    if (before === null) throw new SessionEndedError();
     let res: Response;
     try {
       res = await deps.fetch(`${deps.baseUrl}${REFRESH_PATH}`, {
         method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: before.refreshToken }),
+        headers: { Accept: 'application/json', [VENDOR_WEB_HEADER]: '1' },
         credentials: 'same-origin',
       });
     } catch {
@@ -150,12 +145,14 @@ export function createSession(deps: SessionDeps) {
     if (res.status === 401 || res.status === 403) {
       // Without Web Locks another tab may have rotated first: take its tokens instead of signing out.
       const now = state as TokenState | null;
-      if (now !== null && now.token !== before.token) return now.token;
-      if (deps.readGen() > before.gen) {
-        const shared = await askTabs(before.token, 800);
+      if (now !== null && now.token !== before?.token) return now.token;
+      if (deps.readGen() > (before?.gen ?? 0)) {
+        const shared = await askTabs(before?.token ?? null, 800);
         if (shared !== null) return shared;
       }
       const error = new SessionEndedError();
+      // No session here: nothing to end in the other tabs (their own refresh decides).
+      if (before === null) throw error;
       endEverywhere(error.message);
       throw error;
     }
@@ -199,10 +196,17 @@ export function createSession(deps: SessionDeps) {
       });
       return inFlight;
     },
-    /** Page load: take the session of another open tab. null = signed out. */
+    /** Page load: take the session of another open tab, else the cookie's. null = signed out. */
     async restore(): Promise<SessionUser | null> {
       if (state !== null) return state.user;
       await askTabs(null, 250);
+      if ((state as TokenState | null) !== null) return (state as TokenState | null)?.user ?? null;
+      try {
+        await refreshLocked(null);
+      } catch {
+        // No cookie, an ended session or no server: the sign-in page shows any real problem.
+        return null;
+      }
       return (state as TokenState | null)?.user ?? null;
     },
     /** Sign-out in this and every other tab (the server call is made by the caller). */

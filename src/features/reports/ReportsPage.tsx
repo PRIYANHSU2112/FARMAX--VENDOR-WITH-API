@@ -2,6 +2,7 @@ import { CalendarPlus, Download, FileSpreadsheet, FileText, Loader2, Pencil, Tra
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { api } from '@/api/client';
 import { errorMessage } from '@/api/errors';
 import { isServed, useVendorAction, useVendorQuery } from '@/api/vendor';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -15,6 +16,7 @@ import { Pill } from '@/components/data/Pill';
 import { Section } from '@/components/data/Section';
 import { Button } from '@/components/ui/button';
 import { screenOf } from '@/config/lookup';
+import { saveBlob } from '@/lib/csv';
 import { formatDateTime, humanize } from '@/lib/format';
 
 import { ScheduleSheet } from './parts/ScheduleSheet';
@@ -65,6 +67,19 @@ function JobRow({ job }: { job: Started }) {
     return () => clearInterval(t);
   }, [status, refetch]);
   const d = state.data;
+  const [saving, setSaving] = useState(false);
+  // The file streams through the signed-in API (the access token is not a cookie), never a bare link.
+  const download = async () => {
+    setSaving(true);
+    try {
+      const res = await api.aux<Blob>('getVendorReportsExportsByJobIdDownload', { params: { jobId: job.jobId } });
+      saveBlob(res.data, res.fileName ?? `${job.name}.${job.format === 'PDF' ? 'pdf' : 'xlsx'}`);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
   return (
     <li className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
       <span className="font-medium">{job.name}</span>
@@ -77,9 +92,10 @@ function JobRow({ job }: { job: Started }) {
         ) : d.status === 'FAILED' || d.downloadUrl === null ? (
           <span className="text-danger">{d.error ?? 'Failed'}</span>
         ) : (
-          <a href={d.downloadUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
-            <Download className="size-4" /> Download{d.expiresAt !== null && <span className="text-xs font-normal text-muted-foreground">until {formatDateTime(d.expiresAt)}</span>}
-          </a>
+          <button type="button" disabled={saving} onClick={() => void download()} className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline disabled:opacity-60">
+            {saving ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} Download
+            {d.expiresAt !== null && <span className="text-xs font-normal text-muted-foreground">until {formatDateTime(d.expiresAt)}</span>}
+          </button>
         )}
       </span>
     </li>

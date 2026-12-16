@@ -133,6 +133,7 @@ export function AvailabilityPage() {
       {editRep !== undefined && (
         <AvailabilitySheet
           rep={editRep}
+          reps={week.data?.reps ?? []}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);

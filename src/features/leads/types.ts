@@ -30,9 +30,12 @@ export interface CallState {
   endedAt: IsoDateTime | null;
   /** A call that ended still needs its disposition. */
   dispositionLogged: boolean;
+  /** POST /calls only (manual call): the farmer's number for the assigned rep; never on the lead card. */
+  phone?: string;
+  farmerName?: string | null;
 }
 
-/** GET /vendor/leads/{id} (API #185). The farmer's number never reaches the portal (masked bridge). */
+/** GET /vendor/leads/{id} (API #185). Never the farmer's name or number (only POST /calls gives the assigned rep the number). */
 export interface LeadDetail extends LeadRow {
   enquiry: string;
   scoreParts: { label: string; points: number }[];

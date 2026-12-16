@@ -43,8 +43,8 @@ const COLUMNS: Column<PoolPreview['rows'][number]>[] = [
 /** @screen V-25a Territory clearance event (Design Book p28): districts, stock pool and vendor-funded cost, request to the Category Manager. */
 export function TerritoryEventPage() {
   const territories = useVendorQuery<MasterItem[]>('getMasterTerritories');
-  // shortcut: districts are the top level of the territory list; use the tree's level once API #19 names it.
-  const districts = useMemo(() => (territories.data ?? []).filter((t) => t.parent === undefined), [territories.data]);
+  // Top level of API #19 = FarmX territories (code = farm territory code); mandals carry a parent.
+  const districts = useMemo(() => (territories.data ?? []).filter((t) => !t.parent), [territories.data]);
   const [picked, setPicked] = useState<string[]>([]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');

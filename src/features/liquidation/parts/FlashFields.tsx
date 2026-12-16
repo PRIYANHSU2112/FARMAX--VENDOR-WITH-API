@@ -29,9 +29,9 @@ export function FlashFields({ f }: { f: FlashSale }) {
           {band === null ? (
             <Pill tone="muted">Guardrail loads with the batch</Pill>
           ) : f.inside ? (
-            <Pill tone="success">Auto-approved inside {band.min}–{band.max}%</Pill>
+            <Pill tone="success">Inside {band.min}–{band.max}%: FarmX approves by hand</Pill>
           ) : (
-            <Pill tone="warning">Outside {band.min}–{band.max}%: needs approval</Pill>
+            <Pill tone="warning">Outside {band.min}–{band.max}%: may go to the Category Manager</Pill>
           )}
         </div>
         <div className="relative">
@@ -48,7 +48,7 @@ export function FlashFields({ f }: { f: FlashSale }) {
       <FormField id="fs-territory" label="Territory" wide help={territories.pending ? 'Territories wait for GET /master/territories (API #19)' : undefined}>
         <select id="fs-territory" value={draft.territory} onChange={(e) => setDraft((d) => ({ ...d, territory: e.target.value }))} disabled={territories.data === undefined} className="field-input disabled:opacity-50">
           <option value="">Every territory</option>
-          {(territories.data ?? []).map((t) => (
+          {(territories.data ?? []).filter((t) => !t.parent).map((t) => (
             <option key={t.code} value={t.code}>
               {t.label}
             </option>

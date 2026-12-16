@@ -15,7 +15,7 @@ import type { LeadRow } from '../types';
 // shortcut: the lead picker lists the 100 newest leads; add search when vendors dispute older ones.
 export function DisputeSheet({ onClose, onSent }: { onClose: () => void; onSent: () => void }) {
   const leads = useVendorList<LeadRow>('getVendorLeads', {}, 100);
-  const reasons = useVendorQuery<MasterItem[]>('getMasterReasonCodes', { query: { group: 'LEAD_DISPUTE' } });
+  const reasons = useVendorQuery<MasterItem[]>('getMasterReasonCodes', { query: { type: 'LEAD_DISPUTE' } });
   const raise = useVendorAction('postVendorLeadsByIdDispute');
   const [leadId, setLeadId] = useState('');
   const [reason, setReason] = useState('');

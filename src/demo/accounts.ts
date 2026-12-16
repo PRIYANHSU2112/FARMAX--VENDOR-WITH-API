@@ -44,7 +44,6 @@ const meOf = (a: DemoAccount): Me => ({
 });
 const tokens = (a: DemoAccount) => ({
   accessToken: `demo-access-${a.role}`,
-  refreshToken: `demo-refresh-${a.role}`,
   expiresIn: 3600,
   user: userOf(a),
 });
@@ -74,33 +73,35 @@ const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const ok = (data: unknown) => reply(200, { success: true, data });
 
+const SESSION = '/v1/auth/auth/vendor/session';
+
 /** Wraps fetch: only demo accounts (by sign-in name or token) are answered here. */
 export function installDemoAccounts() {
   const real = globalThis.fetch.bind(globalThis);
+  // Stands in for the HttpOnly cookie of a demo sign-in (this tab only, until reload).
+  let signedIn: DemoAccount | null = null;
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
     const key = `${request.method} ${url.pathname}`;
-    if (key === 'POST /v1/auth/auth/admin/login' || key === 'POST /v1/auth/auth/refresh') {
-      const body = (await request.json().catch(() => null)) as {
-        identifier?: string;
-        password?: string;
-        refreshToken?: string;
-      } | null;
+    if (key === `POST ${SESSION}`) {
+      const body = (await request.clone().json().catch(() => null)) as { identifier?: string; password?: string } | null;
       const named = DEMO_ACCOUNTS.find((a) => a.identifier === body?.identifier?.trim().toLowerCase());
-      if (named !== undefined)
-        return body?.password === named.password
-          ? ok({ status: 'authenticated', ...tokens(named) })
-          : reply(401, { success: false, error: { code: 'INVALID_CREDENTIALS', message: 'Wrong email or password.' } });
-      const rotated = DEMO_ACCOUNTS.find((a) => body?.refreshToken === tokens(a).refreshToken);
-      if (rotated !== undefined) return ok(tokens(rotated));
-      return real(input, init);
+      if (named === undefined) return real(input, init);
+      if (body?.password !== named.password)
+        return reply(401, { success: false, error: { code: 'INVALID_CREDENTIALS', message: 'Wrong email or password.' } });
+      signedIn = named;
+      return ok({ status: 'authenticated', ...tokens(named) });
     }
+    if (key === `POST ${SESSION}/refresh` && signedIn !== null) return ok(tokens(signedIn));
     const auth = request.headers.get('Authorization');
     const account = accountOfToken(auth?.replace(/^Bearer /, '') ?? null);
     if (account === undefined) return real(input, init);
     if (key === 'GET /v1/auth/me') return ok(meOf(account));
-    if (key === 'POST /v1/auth/auth/logout') return ok({});
+    if (key === `DELETE ${SESSION}`) {
+      signedIn = null;
+      return new Response(null, { status: 204 });
+    }
     if (key === 'GET /v1/notifications') return ok(INBOX.slice(0, Number(url.searchParams.get('limit') ?? 20)));
     if (key === 'GET /v1/notifications/unread-count') return ok({ unreadCount: INBOX.filter((n) => !n.read).length });
     if (key === 'POST /v1/notifications/read-all') {

@@ -1,55 +1,83 @@
-import { CheckCircle2, Image as ImageIcon, Lock, RotateCcw, Save, ShieldCheck, Square, Type, XCircle } from 'lucide-react';
+import { CheckCircle2, ImagePlus, Save, ShieldCheck, Trash2, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { errorMessage } from '@/api/errors';
-import { useVendorAction, useVendorQuery, type ReadState } from '@/api/vendor';
-import { FileUpload } from '@/components/common/FileUpload';
+import { uploadCreative } from '@/api/upload';
+import { useVendorAction, type ReadState } from '@/api/vendor';
 import { FormField } from '@/components/common/FormField';
-import { EmptyState } from '@/components/common/states';
 import { ActionButton } from '@/components/data/ActionButton';
+import { FilePickButton } from '@/components/data/FilePickButton';
 import { Pill } from '@/components/data/Pill';
 import { Section } from '@/components/data/Section';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/cn';
+import { acceptOf, checkChosen } from '@/lib/files';
+import { formatDateTime } from '@/lib/format';
 
-import type { CreativeDetail, Layer, Precheck, Rendition } from '../types';
+import type { Creative, Cta, PlacementCode, TemplateSet } from '../types';
 import { CreativeCanvas } from './CreativeCanvas';
-import { CREATIVE, hasIndicScript } from './labels';
+import { CREATIVE, CTA, hasIndicScript, PLACEMENT } from './labels';
 import { Renditions } from './Renditions';
-import { CREATIVE_RULE, useAssetUpload } from './useAssetUpload';
+import { CREATIVE_RULE, VIDEO_RULE } from './useAssetUpload';
 
 const SCREEN = 'V-19';
-const KIND_ICON = { TEXT: Type, IMAGE: ImageIcon, SHAPE: Square } as const;
-const BOUND = { NAME: 'product name', PACK: 'pack size', PRICE: 'tier price' } as const;
-const CHECKS = ['File size', 'Text density', 'Banned words', 'Price consistency', 'Rx flag', 'Offer expiry', 'Prohibited claims'];
+const ALL_CTAS = Object.keys(CTA) as Cta[];
 
-/** Editor, pre-checks and renditions of one creative (API #149–#152, resubmit #138). */
-export function CreativeWorkbench({ detail, onChanged }: { detail: ReadState<CreativeDetail>; onChanged: () => void }) {
-  const d = detail.data;
+/** Text, sizes and pre-checks of one creative (API #149–#152). A creative is READY once its checks pass. */
+export function CreativeWorkbench({ detail, set, onChanged }: { detail: ReadState<Creative>; set: TemplateSet | undefined; onChanged: () => void }) {
+  const c = detail.data;
   const [seed, setSeed] = useState<string | null>(null);
-  const [layers, setLayers] = useState<Layer[]>([]);
-  const [active, setActive] = useState<string | null>(null);
-  const [checks, setChecks] = useState<Precheck[] | null>(null);
-  if (d !== undefined && seed !== d.creativeId) {
-    setSeed(d.creativeId);
-    setLayers(d.layers);
-    setActive(d.layers.find((l) => !l.locked)?.layerId ?? null);
-    setChecks(null);
+  const [name, setName] = useState('');
+  const [headline, setHeadline] = useState('');
+  const [subline, setSubline] = useState('');
+  const [cta, setCta] = useState<Cta>('VIEW_PRODUCT');
+  const [poster, setPoster] = useState<Partial<Record<PlacementCode, string>>>({});
+  if (c !== undefined && seed !== `${c.id}:${String(c.version)}`) {
+    setSeed(`${c.id}:${String(c.version)}`);
+    setName(c.name);
+    setHeadline(c.layers.headline);
+    setSubline(c.layers.subline ?? '');
+    setCta(c.layers.cta);
   }
-  const save = useVendorAction('putVendorCreativesById');
-  const precheck = useVendorAction<Precheck[]>('postVendorCreativesByIdPrecheck');
-  const resubmit = useVendorAction('postVendorAdsBookingsByIdResubmit');
-  const renditions = useVendorQuery<Rendition[]>('postVendorCreativesByIdRenditions', { params: { id: d?.creativeId ?? '-' }, body: {} }, d !== undefined);
-  const { upload, register } = useAssetUpload();
+  const save = useVendorAction<Creative>('putVendorCreativesById');
+  const precheck = useVendorAction<Creative>('postVendorCreativesByIdPrecheck');
+  const sizes = useVendorAction<Creative>('postVendorCreativesByIdRenditions');
+  const [uploading, setUploading] = useState<PlacementCode | null>(null);
 
-  const layer = layers.find((l) => l.layerId === active);
-  const dirty = d !== undefined && JSON.stringify(layers) !== JSON.stringify(d.layers);
-  const indic = layers.some((l) => l.text !== undefined && hasIndicScript(l.text));
-  const passed = checks !== null && checks.every((c) => c.pass);
-  const setLayer = (id: string, patch: Partial<Layer>) => {
-    setLayers((all) => all.map((l) => (l.layerId === id ? { ...l, ...patch } : l)));
-    setChecks(null);
+  const template = set?.templates.find((t) => t.code === c?.templateCode);
+  const ctas = template?.ctas ?? ALL_CTAS;
+  const dirty = c !== undefined && (name !== c.name || headline !== c.layers.headline || subline !== (c.layers.subline ?? '') || cta !== c.layers.cta);
+  const indic = [name, headline, subline].some(hasIndicScript);
+  const video = c?.format === 'VIDEO';
+  const slots = (set?.placements ?? []).filter((p) => p.upload && (!video || p.video));
+  const done = (msg: string) => () => {
+    toast.success(msg);
+    onChanged();
+  };
+
+  const putSize = async (code: PlacementCode, file: File) => {
+    if (c === undefined) return;
+    const problem = checkChosen(file, video ? VIDEO_RULE : CREATIVE_RULE);
+    if (problem !== null) {
+      toast.error(problem);
+      return;
+    }
+    setUploading(code);
+    try {
+      const up = await uploadCreative(file);
+      const posterReceipt = poster[code];
+      if (video && posterReceipt === undefined) {
+        toast.error('Add the poster picture first');
+        return;
+      }
+      await sizes.run({ params: { id: c.id }, body: { expectedVersion: c.version, items: [{ placementCode: code, receipt: up.receipt, ...(posterReceipt !== undefined && { posterReceipt }) }] } });
+      sizes.reset();
+      done(`${PLACEMENT[code]} size saved`)();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setUploading(null);
+    }
   };
 
   return (
@@ -57,124 +85,79 @@ export function CreativeWorkbench({ detail, onChanged }: { detail: ReadState<Cre
       <Section
         screen={SCREEN}
         title="Editor with layer list"
-        label={d === undefined ? 'Editor' : `Editor · ${d.name}`}
-        hint="Free-drag canvas and motion editing come later"
+        label={c === undefined ? 'Editor' : `Editor · ${c.name}`}
+        hint={c?.source === 'UPLOAD' ? 'Your own design: upload each size below' : 'Text sits where the template puts it'}
         state={detail}
-        actions={d !== undefined && <Pill tone={CREATIVE[d.status].tone}>{CREATIVE[d.status].label}</Pill>}
+        actions={c !== undefined && <Pill tone={CREATIVE[c.status].tone}>{CREATIVE[c.status].label}</Pill>}
       >
-        {(c) => (
-          <div className="grid gap-4 lg:grid-cols-[210px_minmax(0,1fr)]">
-            <ul aria-label="Layers" className="space-y-1">
-              {layers.map((l) => {
-                const Icon = KIND_ICON[l.kind];
-                return (
-                  <li key={l.layerId}>
-                    <button
-                      type="button"
-                      aria-pressed={active === l.layerId}
-                      onClick={() => setActive(l.layerId)}
-                      className={cn('flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-surface-muted', active === l.layerId && 'bg-primary-soft font-medium')}
-                    >
-                      <Icon className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 flex-1 truncate">{l.name}</span>
-                      {l.bound !== undefined && <Pill tone="info">catalogue</Pill>}
-                      {l.locked && <Lock className="size-3.5 text-muted-foreground" aria-label="Locked" />}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="min-w-0 space-y-4">
-              <CreativeCanvas width={c.width} height={c.height} background={c.background} layers={layers} active={active} />
-              {layer === undefined ? (
-                <p className="text-sm text-muted-foreground">Pick a layer to edit it.</p>
-              ) : layer.locked ? (
-                <p className="flex items-center gap-2 rounded-xl bg-surface-muted px-3 py-2 text-sm">
-                  <Lock className="size-4" /> {layer.name} is locked by the template.
-                </p>
-              ) : layer.bound !== undefined ? (
-                <p className="rounded-xl bg-surface-muted px-3 py-2 text-sm">
-                  {layer.name} shows the {BOUND[layer.bound]} from your catalogue, so it always matches the listing.
-                </p>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {layer.kind === 'TEXT' && (
-                    <FormField id="layer-text" label="Text" wide error={layer.text !== undefined && hasIndicScript(layer.text) ? 'English only: ad text cannot use Indian-language scripts' : undefined}>
-                      <Input id="layer-text" value={layer.text ?? ''} maxLength={120} onChange={(e) => setLayer(layer.layerId, { text: e.target.value })} />
-                    </FormField>
-                  )}
-                  {layer.kind === 'IMAGE' && (
-                    <div className="sm:col-span-2">
-                      <FileUpload
-                        key={layer.layerId}
-                        label="Picture"
-                        rule={CREATIVE_RULE}
-                        value={layer.imageUrl === undefined ? [] : [layer.imageUrl]}
-                        onChange={(v) => setLayer(layer.layerId, { imageUrl: v[0] })}
-                        upload={upload}
-                        disabled={register.pending}
-                      />
-                    </div>
-                  )}
-                  {layer.kind !== 'IMAGE' && (
-                    <FormField id="layer-color" label="Colour">
-                      <input id="layer-color" type="color" value={layer.color ?? '#000000'} onChange={(e) => setLayer(layer.layerId, { color: e.target.value })} className="h-10 w-20 cursor-pointer rounded-lg border bg-transparent" />
-                    </FormField>
-                  )}
-                  {layer.kind === 'TEXT' && (
-                    <FormField id="layer-size" label={`Size ${String(layer.size ?? 5)}`}>
-                      <input id="layer-size" type="range" min={2} max={14} step={0.5} value={layer.size ?? 5} onChange={(e) => setLayer(layer.layerId, { size: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
-                    </FormField>
-                  )}
-                </div>
-              )}
-              <div className="flex justify-end">
-                <ActionButton
-                  action={save}
-                  disabled={!dirty || indic}
-                  onClick={() =>
-                    void save
-                      .run({ params: { id: c.creativeId }, body: { layers } })
-                      .then(() => {
-                        save.reset();
-                        toast.success('Master saved');
-                        onChanged();
-                        void renditions.refetch();
-                      })
-                      .catch((e: unknown) => toast.error(errorMessage(e)))
-                  }
-                >
-                  <Save /> Save master
-                </ActionButton>
-              </div>
+        {(cr) => (
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="space-y-3">
+              <FormField id="cw-name" label="Creative name" required error={hasIndicScript(name) ? 'English only' : undefined}>
+                <Input id="cw-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+              </FormField>
+              <FormField id="cw-headline" label="Headline" required error={hasIndicScript(headline) ? 'English only' : undefined}>
+                <Input id="cw-headline" value={headline} maxLength={60} onChange={(e) => setHeadline(e.target.value)} />
+              </FormField>
+              <FormField id="cw-subline" label="Sub-line" error={hasIndicScript(subline) ? 'English only' : undefined}>
+                <Input id="cw-subline" value={subline} maxLength={90} onChange={(e) => setSubline(e.target.value)} />
+              </FormField>
+              <FormField id="cw-cta" label="Button" required>
+                <select id="cw-cta" value={cta} onChange={(e) => setCta(e.target.value as Cta)} className="field-input">
+                  {ctas.map((x) => (
+                    <option key={x} value={x}>
+                      {CTA[x]}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <ActionButton
+                action={save}
+                disabled={!dirty || indic || name.trim().length < 2 || headline.trim().length < 2}
+                onClick={() =>
+                  void save
+                    .run({
+                      params: { id: cr.id },
+                      body: { expectedVersion: cr.version, name: name.trim(), layers: { headline: headline.trim(), subline: subline.trim() === '' ? null : subline.trim(), cta, textBoxes: cr.layers.textBoxes } },
+                    })
+                    .then(() => {
+                      save.reset();
+                      done('Saved: run the checks again')();
+                    })
+                    .catch((e: unknown) => toast.error(errorMessage(e)))
+                }
+              >
+                <Save /> Save text
+              </ActionButton>
             </div>
+            <CreativeCanvas layers={{ ...cr.layers, headline, subline: subline === '' ? null : subline, cta }} />
           </div>
         )}
       </Section>
 
       <div className="space-y-5">
-        <Section screen={SCREEN} title="Automated pre-checks" label="Pre-checks" state={detail}>
-          {(c) => (
+        <Section screen={SCREEN} title="Automated pre-checks" label="Pre-checks" hint={c?.precheckAt == null ? 'Not run yet' : `Last run ${formatDateTime(c.precheckAt)}`} state={detail}>
+          {(cr) => (
             <div className="space-y-3">
-              {checks === null ? (
-                <ul className="grid grid-cols-2 gap-1 text-xs text-muted-foreground">
-                  {CHECKS.map((k) => (
-                    <li key={k}>· {k}</li>
-                  ))}
-                </ul>
-              ) : (
-                <ul className="space-y-1.5">
-                  {checks.map((k) => (
-                    <li key={k.key} className="flex items-start gap-2 text-sm">
-                      {k.pass ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> : <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />}
-                      <span>
-                        {k.label}
-                        {k.detail !== null && <span className="block text-xs text-muted-foreground">{k.detail}</span>}
+              {cr.precheck.length > 0 && (
+                <ul className="space-y-2">
+                  {cr.precheck.map((p) => (
+                    <li key={p.check} className="flex gap-2 text-sm">
+                      {p.passed ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> : <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" />}
+                      <span className="min-w-0">
+                        <span className="font-medium">{p.check.replaceAll('_', ' ').toLowerCase()}</span>
+                        {!p.passed && p.fix !== null && <span className="block text-muted-foreground">{p.fix}</span>}
+                        {p.matches.map((m) => (
+                          <span key={m.term} className="block text-xs text-muted-foreground">
+                            “{m.term}”{m.suggestion !== null && ` → try “${m.suggestion}”`}
+                          </span>
+                        ))}
                       </span>
                     </li>
                   ))}
                 </ul>
               )}
+              {cr.needsClinical && <p className="text-xs text-muted-foreground">A FarmX vet reviews clinical claims after booking.</p>}
               <ActionButton
                 action={precheck}
                 variant="outline"
@@ -182,41 +165,79 @@ export function CreativeWorkbench({ detail, onChanged }: { detail: ReadState<Cre
                 disabled={dirty}
                 onClick={() =>
                   void precheck
-                    .run({ params: { id: c.creativeId }, body: {} })
-                    .then((result) => {
+                    .run({ params: { id: cr.id } })
+                    .then((r) => {
                       precheck.reset();
-                      setChecks(result);
+                      toast[r.status === 'READY' ? 'success' : 'warning'](r.status === 'READY' ? 'All checks passed: ready to book' : 'Some checks failed: fix them and run again');
                       onChanged();
                     })
                     .catch((e: unknown) => toast.error(errorMessage(e)))
                 }
               >
-                <ShieldCheck /> {dirty ? 'Save the master first' : 'Run the checks'}
+                <ShieldCheck /> Run checks
               </ActionButton>
-              {c.returnedBookingId !== null && (
-                <ActionButton
-                  action={resubmit}
-                  className="w-full"
-                  disabled={!passed}
-                  onClick={() =>
-                    void resubmit
-                      .run({ params: { id: c.returnedBookingId ?? '-' }, body: { creativeId: c.creativeId } })
-                      .then(() => {
-                        resubmit.reset();
-                        toast.success('The booking went back for validation');
-                        onChanged();
-                      })
-                      .catch((e: unknown) => toast.error(errorMessage(e)))
-                  }
-                >
-                  <RotateCcw /> Resubmit the returned booking
-                </ActionButton>
-              )}
             </div>
           )}
         </Section>
-        <Section screen={SCREEN} title="Renditions" label="Sizes per placement" state={renditions}>
-          {(list) => (dirty ? <EmptyState compact title="Save to refresh the sizes" /> : <Renditions list={list} className="sm:grid-cols-2 xl:grid-cols-1" />)}
+
+        <Section screen={SCREEN} title="Renditions" label="Sizes" hint={video ? 'MP4 with a poster picture per size' : 'One picture per placement size'} state={detail}>
+          {(cr) => (
+            <div className="space-y-3">
+              <Renditions creative={cr} />
+              {/* @part V-19 · Assets */}
+              <ul className="divide-y rounded-lg border">
+                {slots.map((p) => {
+                  const code = p.placementCode as PlacementCode;
+                  const has = cr.renditions[code] !== undefined;
+                  return (
+                    <li key={code} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+                      <span className="min-w-0 flex-1">
+                        {PLACEMENT[code]}
+                        {p.width !== null && p.height !== null && <span className="ml-1 text-xs text-muted-foreground">{p.width}×{p.height}</span>}
+                      </span>
+                      {video && (
+                        <FilePickButton
+                          action={sizes}
+                          size="sm"
+                          variant="ghost"
+                          accept={acceptOf(CREATIVE_RULE)}
+                          onFile={(f) =>
+                            void uploadCreative(f)
+                              .then((u) => setPoster((all) => ({ ...all, [code]: u.receipt })))
+                              .catch((e: unknown) => toast.error(errorMessage(e)))
+                          }
+                        >
+                          {poster[code] === undefined ? 'Poster' : 'Poster ✓'}
+                        </FilePickButton>
+                      )}
+                      <FilePickButton size="sm" variant="outline" action={sizes} disabled={uploading !== null} accept={acceptOf(video ? VIDEO_RULE : CREATIVE_RULE)} onFile={(f) => void putSize(code, f)}>
+                        <ImagePlus /> {has ? 'Replace' : 'Upload'}
+                      </FilePickButton>
+                      {has && (
+                        <ActionButton
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={`Remove ${PLACEMENT[code]} size`}
+                          action={sizes}
+                          onClick={() =>
+                            void sizes
+                              .run({ params: { id: cr.id }, body: { expectedVersion: cr.version, items: [], remove: [code] } })
+                              .then(() => {
+                                sizes.reset();
+                                done('Size removed')();
+                              })
+                              .catch((e: unknown) => toast.error(errorMessage(e)))
+                          }
+                        >
+                          <Trash2 />
+                        </ActionButton>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </Section>
       </div>
     </div>

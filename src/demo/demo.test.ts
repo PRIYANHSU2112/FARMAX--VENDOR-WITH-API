@@ -9,7 +9,7 @@ const keys = Object.keys(OPS) as OpKey[];
 /** Endpoints a screen calls that the backend has not built: the sample data must answer each one. */
 const pending = keys.filter((k) => OPS[k].scope === 'ui' && OPS[k].live === null);
 /** Lookups that need their input to mean anything. */
-const INPUT: Partial<Record<OpKey, Record<string, string>>> = { getVendorApplicationsTrack: { applicationNo: 'APP-26-0412', email: 'owner@example.com' } };
+const INPUT: Partial<Record<OpKey, Record<string, string>>> = {};
 
 describe('sample data', () => {
   it('answers every endpoint a screen calls that the backend has not built', () => {

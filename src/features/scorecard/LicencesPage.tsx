@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { errorMessage } from '@/api/errors';
+import { uploadDocument } from '@/api/upload';
 import { useVendorAction, useVendorQuery } from '@/api/vendor';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/states';
@@ -16,7 +17,7 @@ import { Section } from '@/components/data/Section';
 import type { StatTone } from '@/components/data/StatTiles';
 import { screenOf } from '@/config/lookup';
 import { cn } from '@/lib/cn';
-import { DOC_ACCEPT, fileForm } from '@/lib/files';
+import { DOC_ACCEPT } from '@/lib/files';
 import { formatDate, formatDateTime } from '@/lib/format';
 
 import type { Licence, LicenceBand, RegistryCheck } from './types';
@@ -31,26 +32,34 @@ const BAND: Record<LicenceBand, { label: string; tone: StatTone }> = {
   OK: { label: 'More than 90 days', tone: 'success' },
 };
 const BOARD: LicenceBand[] = ['EXPIRED', 'D30', 'D60', 'D90'];
+/** null = the catalogue / ads did not answer in time. */
+const count = (n: number | null) => (n === null ? '—' : String(n));
 
 function RenewButton({ l, onDone }: { l: Licence; onDone: () => void }) {
   const renew = useVendorAction('postVendorLicencesByIdRenew');
+  const [uploading, setUploading] = useState(false);
   if (l.renewal === 'SUBMITTED') return <Pill tone="info">Renewal with FarmX</Pill>;
+  // API #110: the file goes to POST /v1/upload?purpose=vendor_document first; the renewal carries its receipt.
+  const send = async (file: File) => {
+    setUploading(true);
+    try {
+      const { receipt } = await uploadDocument(file, 'vendor_document');
+      await renew.run({ params: { id: l.licenceId }, body: { receipt } });
+      renew.reset();
+      toast.success('Renewal sent for checking');
+      onDone();
+    } finally {
+      setUploading(false);
+    }
+  };
   return (
     <FilePickButton
-      action={renew}
+      action={{ ...renew, busy: renew.busy || uploading }}
       size="sm"
+      title={l.renewal === 'REJECTED' && l.renewalNote !== null ? `Not accepted: ${l.renewalNote}` : undefined}
       variant={l.band === 'OK' ? 'outline' : 'primary'}
       accept={DOC_ACCEPT}
-      onFile={(file) =>
-        void renew
-          .run({ params: { id: l.licenceId }, body: fileForm(file) })
-          .then(() => {
-            renew.reset();
-            toast.success('Renewal sent for checking');
-            onDone();
-          })
-          .catch((e: unknown) => toast.error(errorMessage(e)))
-      }
+      onFile={(file) => void send(file).catch((e: unknown) => toast.error(errorMessage(e)))}
     >
       <Upload /> {l.renewal === 'REJECTED' ? 'Upload again' : 'Upload renewal'}
     </FilePickButton>
@@ -86,7 +95,13 @@ export function LicencesPage() {
     },
     { key: 'exp', label: 'Expires', cell: (l) => formatDate(l.expiresOn) },
     { key: 'band', label: 'Band', cell: (l) => <Pill tone={BAND[l.band].tone}>{BAND[l.band].label}</Pill> },
-    { key: 'dep', label: 'Depends on it', cell: (l) => <span className="text-xs">{`${String(l.dependentListings)} listings · ${String(l.dependentAds)} ads`}</span> },
+    { key: 'dep', label: 'Depends on it', cell: (l) => (
+        <span className="text-xs">
+          {`${count(l.dependentListings)} listings · ${count(l.dependentAds)} ads`}
+          {l.listingsAtRisk !== null && l.listingsAtRisk > 0 && <span className="block text-danger">{`${String(l.listingsAtRisk)} only you supply`}</span>}
+        </span>
+      ),
+    },
     { key: 'susp', label: 'Status', cell: (l) => (l.suspended ? <Pill tone="danger">Suspended</Pill> : <Pill tone="success">Selling</Pill>) },
     { key: 'renew', label: '', align: 'right', cell: (l) => <RenewButton l={l} onDone={() => void licences.refetch()} /> },
   ];

@@ -18,8 +18,8 @@ interface State {
 const SIGNED_OUT: State = { status: 'signedOut', me: null, user: null, endedReason: null };
 
 /**
- * Sign-in for VENDOR users: JSON tokens in memory (api/session.ts). The profile and roles come from
- * GET /me; nothing about the session is kept in browser storage.
+ * Sign-in for VENDOR users (D-79 cookie session, api/session.ts): the access token in memory, the
+ * refresh token in an HttpOnly cookie. The profile and roles come from GET /me.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
@@ -87,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const verifyMfa = useCallback(
-    async (challengeId: string, input: { code: string } | { recoveryCode: string }) => {
+    async (challengeId: string, input: { code: string; method?: 'totp' | 'sms' } | { recoveryCode: string }) => {
       const { data } = await api.op<SessionTokens>('postAuthMfaVerify', {
         body: { challengeId, ...input },
       });
@@ -95,6 +95,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [begin],
   );
+
+  const sendSmsCode = useCallback(async (challengeId: string) => {
+    const { data } = await api.op<{ phone: string; expiresIn: number; resendAfter: number }>('postAuthMfaSmsSend', {
+      body: { challengeId },
+      anonymous: true,
+    });
+    return data;
+  }, []);
 
   const signOut = useCallback(async () => {
     const token = enrolment?.token;
@@ -111,8 +119,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const roles = useMemo(() => vendorRoles(state.me?.roles), [state.me]);
   const value = useMemo(
-    () => ({ ...state, roles, enrolment, signIn, verifyMfa, begin, signOut, reload: start }),
-    [state, roles, enrolment, signIn, verifyMfa, begin, signOut, start],
+    () => ({ ...state, roles, enrolment, signIn, verifyMfa, sendSmsCode, begin, signOut, reload: start }),
+    [state, roles, enrolment, signIn, verifyMfa, sendSmsCode, begin, signOut, start],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

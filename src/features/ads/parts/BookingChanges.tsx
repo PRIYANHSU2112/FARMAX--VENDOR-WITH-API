@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { errorMessage } from '@/api/errors';
 import { useVendorAction, useVendorQuery } from '@/api/vendor';
 import { DatePicker } from '@/components/common/DatePicker';
+import { formatDate } from '@/lib/format';
 import { ErrorState } from '@/components/common/states';
 import { ActionButton } from '@/components/data/ActionButton';
 import { isoDay } from '@/components/data/dateRange';
@@ -20,15 +21,15 @@ const money = (v: string | number) => formatMoney(toNumber(v), true);
 /** Cancel with the refund quote shown first (API #139 → #140). */
 export function CancelBooking({ booking, onDone }: { booking: BookingDetail; onDone: () => void }) {
   const [open, setOpen] = useState(false);
-  const quote = useVendorQuery<RefundQuote>('getVendorAdsBookingsByIdRefundQuote', { params: { id: booking.bookingId } }, open);
+  const quote = useVendorQuery<RefundQuote>('getVendorAdsBookingsByIdRefundQuote', { params: { id: booking.id } }, open);
   const cancel = useVendorAction('postVendorAdsBookingsByIdCancel');
   const q = quote.data;
   return (
     <>
-      <Button variant="outline" disabled={!booking.canCancel} onClick={() => setOpen(true)}>
+      <Button variant="outline" onClick={() => setOpen(true)}>
         <XCircle /> Cancel booking
       </Button>
-      <Modal open={open} onOpenChange={(o) => !cancel.busy && setOpen(o)} title={`Cancel ${booking.number}?`} description="The refund goes back to your ad wallet.">
+      <Modal open={open} onOpenChange={(o) => !cancel.busy && setOpen(o)} title={`Cancel ${booking.bookingNo}?`} description="The refund goes back to your ad wallet.">
         <div className="space-y-4">
           {quote.pending ? (
             <p className="text-sm text-muted-foreground">The refund quote waits for GET /vendor/ads/bookings/{'{id}'}/refund-quote (API #139).</p>
@@ -38,15 +39,26 @@ export function CancelBooking({ booking, onDone }: { booking: BookingDetail; onD
             <Skeleton className="h-24" />
           ) : (
             <dl className="space-y-1.5 rounded-xl border p-3 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Cancellation fee</dt>
-                <dd className="num">{money(q.fee)}</dd>
-              </div>
               <div className="flex justify-between font-semibold">
-                <dt>Refund</dt>
+                <dt>Refund to the ad wallet ({q.percent}%)</dt>
                 <dd className="num text-success">{money(q.refund)}</dd>
               </div>
-              <p className="pt-1 text-xs text-muted-foreground">{q.policy}</p>
+              {toNumber(q.bonusBack) > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Bonus back</dt>
+                  <dd className="num">{money(q.bonusBack)}</dd>
+                </div>
+              )}
+              <p className="pt-1 text-xs text-muted-foreground">
+                {q.allowed
+                  ? q.tier === 'EARLY'
+                    ? 'Cancelled early: the full refund applies.'
+                    : q.tier === 'LATE'
+                      ? 'Cancelled late: part of the fare is kept.'
+                      : 'No refund at this point.'
+                  : 'This booking can no longer be cancelled.'}
+                {q.releaseDays.length > 0 && ` Days given back: ${q.releaseDays.map((d) => formatDate(d)).join(', ')}.`}
+              </p>
             </dl>
           )}
           <div className="flex justify-end gap-2">
@@ -56,10 +68,10 @@ export function CancelBooking({ booking, onDone }: { booking: BookingDetail; onD
             <ActionButton
               action={cancel}
               variant="danger"
-              disabled={q === undefined}
+              disabled={q === undefined || !q.allowed}
               onClick={() =>
                 void cancel
-                  .run({ params: { id: booking.bookingId }, body: {} })
+                  .run({ params: { id: booking.id }, body: {} })
                   .then(() => {
                     cancel.reset();
                     setOpen(false);
@@ -78,7 +90,15 @@ export function CancelBooking({ booking, onDone }: { booking: BookingDetail; onD
   );
 }
 
-/** Move the run of days to a new start, 7+ days before the old start (API #141). */
+/** The same days moved so the first one falls on `start` (gaps between days are kept). */
+const shifted = (days: readonly string[], start: string) => {
+  const first = days[0];
+  if (first === undefined) return [];
+  const by = Date.parse(`${start}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`);
+  return days.map((d) => new Date(Date.parse(`${d}T00:00:00Z`) + by).toISOString().slice(0, 10));
+};
+
+/** Move the days to a new start, 7+ days before the old start, once per booking (API #141). */
 export function ChangeDates({ booking, onDone }: { booking: BookingDetail; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState('');
@@ -87,11 +107,10 @@ export function ChangeDates({ booking, onDone }: { booking: BookingDetail; onDon
   tomorrow.setDate(tomorrow.getDate() + 1);
   return (
     <>
-      <Button variant="outline" disabled={!booking.canChangeDates} onClick={() => setOpen(true)}>
+      <Button variant="outline" disabled={booking.serving.dateChangeUsed} onClick={() => setOpen(true)}>
         <CalendarClock /> Change dates
       </Button>
-      <Modal open={open} onOpenChange={(o) => !change.busy && setOpen(o)} title="Change dates" description={`${String(booking.days)} days move together; the fare difference is charged or refunded through the ad wallet.`}>
-        {/* shortcut: a new start date only (same run of days); offer the seat-map picker once the change-dates contract names its body. */}
+      <Modal open={open} onOpenChange={(o) => !change.busy && setOpen(o)} title="Change dates" description={`${String(booking.days.length)} days move together; the fare difference is charged or refunded through the ad wallet.`}>
         <div className="space-y-4">
           <label className="block space-y-1.5 text-sm font-medium">
             New first day
@@ -106,7 +125,7 @@ export function ChangeDates({ booking, onDone }: { booking: BookingDetail; onDon
               disabled={start === ''}
               onClick={() =>
                 void change
-                  .run({ params: { id: booking.bookingId }, body: { startDate: start } })
+                  .run({ params: { id: booking.id }, body: { days: shifted([...booking.days].sort(), start) } })
                   .then(() => {
                     change.reset();
                     setOpen(false);

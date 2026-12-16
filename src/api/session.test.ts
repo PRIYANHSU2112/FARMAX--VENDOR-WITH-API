@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { SessionEndedError } from './errors';
-import { REFRESH_PATH, createSession, type Message, type SessionDeps, type SessionTokens } from './session';
+import { REFRESH_PATH, VENDOR_WEB_HEADER, createSession, type Message, type SessionDeps, type SessionTokens } from './session';
 
 const pair = (n: number): SessionTokens => ({
   accessToken: `a${String(n)}`,
-  refreshToken: `r${String(n)}`,
   expiresIn: 900,
   user: { id: 'u1', fullName: 'Test Vendor', userType: 'VENDOR', roles: ['Vendor Administrator'], mustChangePassword: false },
 });
@@ -47,22 +46,18 @@ function tab(answers: (() => Response)[] = [], others: (m: Message) => Message |
   return { session: createSession(deps), posted, requests, deliver: (m: Message) => handler(m), setGen: (g: number) => (gen = g) };
 }
 
-describe('vendor session (tokens in memory only)', () => {
-  it('rotates with the refresh token in the body and shares the new pair with other tabs', async () => {
+describe('vendor session (HttpOnly cookie, access token in memory only)', () => {
+  it('rotates through the cookie with the vendor header and shares the new token with other tabs', async () => {
     const t = tab([json(200, { data: pair(2) })]);
     t.session.start(pair(1));
     await expect(t.session.refresh('a1')).resolves.toBe('a2');
     expect(t.requests[0]?.url).toBe(REFRESH_PATH);
-    expect(JSON.parse(String(t.requests[0]?.init.body))).toEqual({ refreshToken: 'r1' });
-    expect(t.posted.at(-1)).toMatchObject({ t: 'token', token: 'a2', refreshToken: 'r2', gen: 2 });
-  });
-
-  it('uses the newest refresh token for the next rotation', async () => {
-    const t = tab([json(200, { data: pair(2) }), json(200, { data: pair(3) })]);
-    t.session.start(pair(1));
-    await t.session.refresh('a1');
-    await t.session.refresh('a2');
-    expect(JSON.parse(String(t.requests[1]?.init.body))).toEqual({ refreshToken: 'r2' });
+    expect(REFRESH_PATH).toBe('/v1/auth/auth/vendor/session/refresh');
+    expect(t.requests[0]?.init.body).toBeUndefined();
+    expect(t.requests[0]?.init.credentials).toBe('same-origin');
+    expect((t.requests[0]?.init.headers as Record<string, string>)[VENDOR_WEB_HEADER]).toBe('1');
+    expect(t.posted.at(-1)).toMatchObject({ t: 'token', token: 'a2', gen: 2 });
+    expect(JSON.stringify(t.posted)).not.toContain('refresh');
   });
 
   it('makes one call for many concurrent refreshes', async () => {
@@ -88,24 +83,25 @@ describe('vendor session (tokens in memory only)', () => {
     expect(t.posted.at(-1)).toMatchObject({ t: 'end' });
   });
 
-  it('with nothing to rotate it fails without a request', async () => {
-    const t = tab();
+  it('without a session here a refused cookie fails without ending the other tabs', async () => {
+    const t = tab([json(401, { error: { code: 'UNAUTHORIZED', message: 'Sign in again' } })]);
     await expect(t.session.refresh(null)).rejects.toBeInstanceOf(SessionEndedError);
-    expect(t.requests).toHaveLength(0);
+    expect(t.requests).toHaveLength(1);
+    expect(t.posted.some((m) => m.t === 'end')).toBe(false);
   });
 
   it('adopts a newer pair from another tab and ignores an older one', () => {
     const t = tab();
     t.session.start(pair(1));
-    t.deliver({ t: 'token', token: 'a9', refreshToken: 'r9', expiresAt: 5_000, user: null, gen: 9 });
+    t.deliver({ t: 'token', token: 'a9', expiresAt: 5_000, user: null, gen: 9 });
     expect(t.session.token).toBe('a9');
-    t.deliver({ t: 'token', token: 'a3', refreshToken: 'r3', expiresAt: 5_000, user: null, gen: 3 });
+    t.deliver({ t: 'token', token: 'a3', expiresAt: 5_000, user: null, gen: 3 });
     expect(t.session.token).toBe('a9');
   });
 
   it('a tab that lost the race takes the rotated pair instead of signing out', async () => {
     const t = tab([json(401, { error: { code: 'INVALID_REFRESH', message: 'reused' } })], (m) =>
-      m.t === 'ask' ? { t: 'token', token: 'a7', refreshToken: 'r7', expiresAt: 9_000, user: null, gen: 7 } : null,
+      m.t === 'ask' ? { t: 'token', token: 'a7', expiresAt: 9_000, user: null, gen: 7 } : null,
     );
     t.session.start(pair(1));
     t.setGen(7); // another tab rotated meanwhile
@@ -115,24 +111,32 @@ describe('vendor session (tokens in memory only)', () => {
 
   it('restore takes the session of an open tab', async () => {
     const t = tab([], (m) =>
-      m.t === 'ask' ? { t: 'token', token: 'a4', refreshToken: 'r4', expiresAt: 9_000, user: pair(4).user ?? null, gen: 4 } : null,
+      m.t === 'ask' ? { t: 'token', token: 'a4', expiresAt: 9_000, user: pair(4).user ?? null, gen: 4 } : null,
     );
     await expect(t.session.restore()).resolves.toMatchObject({ userType: 'VENDOR' });
     expect(t.session.token).toBe('a4');
     expect(t.requests).toHaveLength(0);
   });
 
-  it('restore without another open tab is signed out (no request, nothing in storage)', async () => {
-    const t = tab();
-    await expect(t.session.restore()).resolves.toBeNull();
-    expect(t.requests).toHaveLength(0);
+  it('restore without another open tab takes a new token from the cookie (survives a reload)', async () => {
+    const t = tab([json(200, { data: pair(3) })]);
+    await expect(t.session.restore()).resolves.toMatchObject({ userType: 'VENDOR' });
+    expect(t.session.token).toBe('a3');
+    expect(t.requests).toHaveLength(1);
   });
 
-  it('answers another tab even after its access token expired (the refresh token may be good)', () => {
+  it('restore with no cookie, or no server, is signed out', async () => {
+    const dead = tab([json(401, { error: { code: 'UNAUTHORIZED', message: 'Sign in again' } })]);
+    await expect(dead.session.restore()).resolves.toBeNull();
+    const offline = tab();
+    await expect(offline.session.restore()).resolves.toBeNull();
+  });
+
+  it('answers another tab even after its access token expired (that tab refreshes from the cookie)', () => {
     const t = tab();
     t.session.start({ ...pair(1), expiresIn: -1 });
     t.deliver({ t: 'ask' });
-    expect(t.posted.at(-1)).toMatchObject({ t: 'token', refreshToken: 'r1' });
+    expect(t.posted.at(-1)).toMatchObject({ t: 'token', token: 'a1' });
   });
 
   it('end() signs out every tab', () => {

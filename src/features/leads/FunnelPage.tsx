@@ -16,7 +16,7 @@ import type { CatalogueRow } from '@/features/catalogue/types';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 
-import { DISPOSITION } from './parts/labels';
+import { DISPOSITION, productOptions, topTerritories } from './parts/labels';
 import { LeadsTabs } from './parts/LeadsTabs';
 import { useRepOptions } from './parts/reps';
 import type { LeadFunnel } from './types';
@@ -66,9 +66,9 @@ export function FunnelPage() {
           value={territory}
           onChange={setTerritory}
           disabled={funnel.pending}
-          options={[{ value: '', label: 'All territories' }, ...(territories.data ?? []).map((t) => ({ value: t.code, label: t.label }))]}
+          options={[{ value: '', label: 'All territories' }, ...topTerritories(territories.data)]}
         />
-        <FilterSelect label="Product" value={product} onChange={setProduct} disabled={funnel.pending} options={[{ value: '', label: 'All products' }, ...products.rows.map((p) => ({ value: p.itemId, label: p.name }))]} />
+        <FilterSelect label="Product" value={product} onChange={setProduct} disabled={funnel.pending} options={[{ value: '', label: 'All products' }, ...productOptions(products.rows)]} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
