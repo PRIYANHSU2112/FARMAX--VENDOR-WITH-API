@@ -1,29 +1,24 @@
-import { ArrowRight, Check, ImageOff, RotateCcw } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { Check, ImageOff, Timer } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
 import { errorMessage } from '@/api/errors';
 import { useVendorAction, useVendorList, useVendorQuery } from '@/api/vendor';
-import { FileUpload } from '@/components/common/FileUpload';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/states';
 import { ActionButton } from '@/components/data/ActionButton';
 import { Countdown } from '@/components/data/Countdown';
-import { PendingBanner } from '@/components/data/PendingApi';
 import { Section } from '@/components/data/Section';
 import { Button } from '@/components/ui/button';
-import { screenOf } from '@/config/lookup';
 import { cn } from '@/lib/cn';
-import { useNow } from '@/lib/useNow';
 
 import { BookingStepper } from './parts/BookingStepper';
-import { stepUrl } from './parts/labels';
+import { DESTINATION, stepUrl } from './parts/labels';
 import { NoDraft } from './parts/NoDraft';
 import { Renditions } from './parts/Renditions';
-import { CREATIVE_RULE, useAssetUpload, type Asset } from './parts/useAssetUpload';
 import { useDraft } from './parts/useDraft';
-import type { CreativeRow, Destination, Rendition } from './types';
+import type { Booking, Creative, Destination, DestinationKey } from './types';
 
 const SCREEN = 'V-17a';
 
@@ -32,94 +27,111 @@ export function BookCreativePage() {
   const navigate = useNavigate();
   const { bookingId, draft } = useDraft();
   const d = draft.data;
-  const query = useMemo(() => ({ status: 'APPROVED', objective: d?.objective ?? undefined }), [d?.objective]);
-  const creatives = useVendorList<CreativeRow>('getVendorCreatives', query);
+  const creatives = useVendorList<Creative>('getVendorCreatives', {}, 50);
   const destinations = useVendorQuery<Destination[]>('getVendorAdsBookingsByIdDestinations', { params: { id: bookingId ?? '-' } }, bookingId !== null);
   const [creativeId, setCreativeId] = useState<string | null>(null);
-  const [asset, setAsset] = useState<Asset | null>(null);
-  const [destination, setDestination] = useState<string | null>(null);
-  const [files, setFiles] = useState<string[]>([]);
+  const [destination, setDestination] = useState<DestinationKey | null>(null);
   const [seeded, setSeeded] = useState(false);
-  if (d !== undefined && !seeded) {
+  if (d !== undefined && destinations.data !== undefined && !seeded) {
     setSeeded(true);
     setCreativeId(d.creativeId);
-    setDestination(d.destination);
+    setDestination(destinations.data.find((x) => x.selected)?.destination ?? d.destination);
   }
-  const renditions = useVendorQuery<Rendition[]>('postVendorCreativesByIdRenditions', { params: { id: creativeId ?? '-' }, body: { placementId: d?.placementId } }, creativeId !== null);
-  const attach = useVendorAction('putVendorAdsBookingsByIdCreative');
-  const onAsset = useCallback((a: Asset) => {
-    setAsset(a);
-    setCreativeId(null);
-  }, []);
-  const { upload, register } = useAssetUpload(onAsset);
-  const now = useNow(5000);
+  const attach = useVendorAction<Booking>('putVendorAdsBookingsByIdCreative');
+  const hold = useVendorAction<Booking>('postVendorAdsBookingsByIdHold');
 
   if (bookingId === null) return <NoDraft />;
-  const holdEnd = d?.holdExpiresAt ?? null;
-  const expired = holdEnd !== null && new Date(holdEnd).getTime() <= now;
-  const ready = (creativeId !== null || asset !== null) && destination !== null && !expired;
+  const ready = creatives.rows.filter((c) => c.status === 'READY');
+  const picked = ready.find((c) => c.id === creativeId);
+  const canGo = picked !== undefined && destination !== null;
+  const holdSeats = async () => {
+    try {
+      // Draft → hold → pay: an edit of a held booking gives its seats back, so the hold comes last.
+      const saved = await attach.run({ params: { id: bookingId }, body: { expectedVersion: d?.version, creativeId, destination } });
+      attach.reset();
+      await hold.run({ params: { id: saved.id } });
+      hold.reset();
+      void navigate(stepUrl(3, bookingId));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
 
   return (
     <div className="space-y-5">
       <PageHeader title="Book an ad slot" description="Choose the picture farmers see and where a tap takes them" />
-      <BookingStepper step={2} bookingId={bookingId} holdExpiresAt={d?.holdExpiresAt} />
-      <PendingBanner screen={screenOf(SCREEN)} />
+      <BookingStepper step={2} bookingId={bookingId} />
+      {d?.status === 'HELD' && (
+        <p className="rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning">
+          {/* @part Hold countdown */}
+          Your seats are held{d.holdExpiresAt !== null && (<> for <Countdown to={d.holdExpiresAt} warn={5} danger={2} /></>)}. Changing the creative or destination gives them back; they are held again when you continue.
+        </p>
+      )}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Section screen={SCREEN} title="Creative picker" label="Creative" hint="Approved creatives from the Studio, or a ready banner" state={{ ...creatives, data: creatives.isLoading ? undefined : creatives.rows }}>
-          {(rows) => (
-            <div className="space-y-4">
-              {rows.length === 0 ? (
-                <EmptyState compact title="No approved creatives" text="Make one in the Creative Studio, or upload a ready banner below." action={<Button asChild size="sm" variant="outline"><Link to="/ads/studio">Open the Studio</Link></Button>} />
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-                  {rows.map((c) => (
+        <Section screen={SCREEN} title="Creative picker" label="Creative" hint="Creatives that passed the checks in the Studio" state={{ ...creatives, data: creatives.isLoading ? undefined : ready }}>
+          {(rows) =>
+            rows.length === 0 ? (
+              <EmptyState
+                compact
+                title="No creatives ready"
+                text="Make one in the Creative Studio (from a template or a ready banner) and run the checks."
+                action={
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/ads/studio">Open the Studio</Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+                {rows.map((c) => {
+                  const thumb = (d === undefined ? undefined : c.renditions[d.placementCode]) ?? Object.values(c.renditions)[0];
+                  return (
                     <button
-                      key={c.creativeId}
+                      key={c.id}
                       type="button"
-                      aria-pressed={creativeId === c.creativeId}
-                      onClick={() => {
-                        setCreativeId(c.creativeId);
-                        setAsset(null);
-                      }}
-                      className={cn('overflow-hidden rounded-xl border text-left transition-shadow hover:ring-1 hover:ring-primary/40', creativeId === c.creativeId && 'ring-2 ring-primary')}
+                      aria-pressed={creativeId === c.id}
+                      onClick={() => setCreativeId(c.id)}
+                      className={cn('overflow-hidden rounded-xl border text-left transition-shadow hover:ring-1 hover:ring-primary/40', creativeId === c.id && 'ring-2 ring-primary')}
                     >
                       <span className="relative block aspect-[1.91/1] bg-surface-muted">
-                        {c.thumbUrl === null ? <ImageOff className="absolute inset-0 m-auto size-6 text-muted-foreground" /> : <img src={c.thumbUrl} alt="" className="size-full object-cover" loading="lazy" />}
-                        {creativeId === c.creativeId && <Check className="absolute top-2 right-2 size-5 rounded-full bg-primary p-0.5 text-primary-foreground" />}
+                        {thumb === undefined ? (
+                          <span className="absolute inset-0 grid place-items-center p-3 text-center text-sm font-semibold">{c.layers.headline}</span>
+                        ) : (
+                          <img src={thumb.url} alt="" className="size-full object-cover" loading="lazy" />
+                        )}
+                        {thumb === undefined && c.source === 'UPLOAD' && <ImageOff className="absolute top-2 left-2 size-4 text-muted-foreground" />}
+                        {creativeId === c.id && <Check className="absolute top-2 right-2 size-5 rounded-full bg-primary p-0.5 text-primary-foreground" />}
                       </span>
                       <span className="block px-3 py-2 text-sm font-medium">{c.name}</span>
                     </button>
-                  ))}
-                </div>
-              )}
-              <FileUpload
-                label="Or upload a ready banner"
-                rule={CREATIVE_RULE}
-                value={files}
-                onChange={setFiles}
-                upload={upload}
-                disabled={register.pending}
-              />
-              {register.pending && <p className="text-xs text-muted-foreground">Uploading a banner waits for POST /vendor/creatives/assets (API #146).</p>}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            )
+          }
         </Section>
 
         <div className="space-y-5">
-          <Section screen={SCREEN} title="Preview with Sponsored tag" label="Preview" state={asset !== null ? { data: [{ placement: 'Your banner', width: 1200, height: 628, url: asset.url }], pending: false, error: null, refetch: () => undefined } : renditions} idle={creativeId === null && asset === null && 'Pick a creative'}>
-            {(list) => <Renditions list={list} />}
+          <Section
+            screen={SCREEN}
+            title="Preview with Sponsored tag"
+            label="Preview"
+            state={{ data: picked, pending: false, error: null, refetch: () => undefined }}
+            idle={picked === undefined && 'Pick a creative'}
+          >
+            {(c) => <Renditions creative={c} only={d?.placementCode ?? null} />}
           </Section>
 
           <Section screen={SCREEN} title="Click destination" label="Where a tap goes" state={destinations}>
             {(list) => (
               <div className="space-y-2">
                 {list.map((x) => (
-                  <label key={x.key} className={cn('flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm', destination === x.key && 'border-primary bg-primary-soft/50', !x.allowed && 'opacity-55')}>
-                    <input type="radio" name="destination" checked={destination === x.key} disabled={!x.allowed} onChange={() => setDestination(x.key)} className="mt-0.5 accent-[var(--primary)]" />
+                  <label key={x.destination} className={cn('flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm', destination === x.destination && 'border-primary bg-primary-soft/50', !x.available && 'opacity-55')}>
+                    <input type="radio" name="destination" checked={destination === x.destination} disabled={!x.available} onChange={() => setDestination(x.destination)} className="mt-0.5 accent-[var(--primary)]" />
                     <span>
-                      <span className="font-medium">{x.label}</span>
-                      {x.reason !== null && <span className="block text-xs text-muted-foreground">{x.reason}</span>}
+                      <span className="font-medium">{DESTINATION[x.destination]}</span>
+                      {(x.reason ?? x.needs) !== null && <span className="block text-xs text-muted-foreground">{x.reason ?? x.needs}</span>}
                     </span>
                   </label>
                 ))}
@@ -127,42 +139,16 @@ export function BookCreativePage() {
             )}
           </Section>
 
-          <Section screen={SCREEN} title="Hold countdown" label="Seat hold" state={draft}>
-            {(b) =>
-              b.holdExpiresAt === null || expired ? (
-                <div className="space-y-2 text-sm">
-                  <p className="text-danger">The 15-minute hold has ended; the seats may be gone.</p>
-                  <Button asChild size="sm" variant="outline">
-                    <Link to={stepUrl(1, bookingId)}>
-                      <RotateCcw /> Pick the dates again
-                    </Link>
-                  </Button>
-                </div>
-              ) : (
-                <p className="flex items-center justify-between text-sm">
-                  Seats are yours for <Countdown to={b.holdExpiresAt} warn={5} danger={1} />
-                </p>
-              )
-            }
-          </Section>
         </div>
       </div>
 
       <div className="flex justify-end">
         <ActionButton
-          action={attach}
-          disabled={!ready}
-          onClick={() =>
-            void attach
-              .run({ params: { id: bookingId }, body: { creativeId: creativeId ?? undefined, assetId: asset?.assetId, destination } })
-              .then(() => {
-                attach.reset();
-                void navigate(stepUrl(3, bookingId));
-              })
-              .catch((e: unknown) => toast.error(errorMessage(e)))
-          }
+          action={{ pending: false, busy: attach.busy || hold.busy, op: attach.op }}
+          disabled={!canGo}
+          onClick={() => void holdSeats()}
         >
-          Review and pay <ArrowRight />
+          <Timer /> Hold seats for 15 minutes and pay
         </ActionButton>
       </div>
     </div>

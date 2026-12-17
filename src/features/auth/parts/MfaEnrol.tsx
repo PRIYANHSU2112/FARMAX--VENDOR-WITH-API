@@ -5,10 +5,8 @@ import { toast } from 'sonner';
 
 import { api } from '@/api/client';
 import type { SessionTokens } from '@/api/session';
-import { OpChip, PendingPill } from '@/components/data/PendingApi';
 import { Segmented } from '@/components/data/Segmented';
 import { Button } from '@/components/ui/button';
-import { OPS } from '@/api/ops';
 
 import { authError } from '../authError';
 import { CodeInput } from './CodeInput';
@@ -109,13 +107,9 @@ export function MfaEnrol({
       />
       {method === 'sms' ? (
         <div className="space-y-2 rounded-xl border border-dashed p-4 text-sm">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <PendingPill />
-            <OpChip op={OPS.postAuthMfaSmsSend} />
-          </div>
           <p className="text-muted-foreground">
-            SMS codes to the registered mobile need this endpoint, which the backend has not built.
-            Use an authenticator app for now.
+            An SMS code to your registered mobile works as a fallback at sign-in, after the
+            authenticator app is set up. Set up the app first.
           </p>
         </div>
       ) : (

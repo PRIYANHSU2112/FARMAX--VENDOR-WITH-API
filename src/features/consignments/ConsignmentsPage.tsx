@@ -28,7 +28,7 @@ const COLUMNS: Column<ConsignmentRow>[] = [
   {
     key: 'id',
     label: 'Consignment',
-    cell: (r) => <span className="font-mono text-[13px] font-semibold">{r.consignmentId}</span>,
+    cell: (r) => <span className="font-mono text-[13px] font-semibold">{r.number}</span>,
   },
   { key: 'node', label: 'Node', cell: (r) => r.node },
   { key: 'received', label: 'Received', cell: (r) => formatDate(r.receivedAt) },
@@ -52,7 +52,7 @@ function exportRows(rows: readonly ConsignmentRow[]) {
     'farmx-consignments',
     ['Consignment', 'Node', 'Received', 'Status', 'Value (₹)', 'Units', ...POSITION.map((p) => `${p.label} (₹)`), 'Flags'],
     rows.map((r) => [
-      r.consignmentId,
+      r.number,
       r.node,
       r.receivedAt,
       r.status,

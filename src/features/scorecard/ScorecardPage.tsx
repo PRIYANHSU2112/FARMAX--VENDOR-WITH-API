@@ -17,10 +17,10 @@ import type { Scorecard } from './types';
 const SCREEN = 'V-13a';
 
 type Measure = Scorecard['measures'][number];
-const below = (m: Measure) => (m.higherIsBetter ? m.value < m.target : m.value > m.target);
-const show = (v: number, unit: Measure['unit']) => (unit === '%' ? `${v.toFixed(1)}%` : unit === 'count' ? formatNumber(v) : `${formatNumber(v)} ${unit}`);
+const below = (m: Measure) => m.value !== null && (m.higherIsBetter ? m.value < m.target : m.value > m.target);
+const show = (v: number | null, unit: Measure['unit']) => (v === null ? '—' : unit === '%' ? `${v.toFixed(1)}%` : unit === 'count' ? formatNumber(v) : `${formatNumber(v)} ${unit}`);
 
-const GRADE: Record<Scorecard['grade'], string> = {
+const GRADE: Record<NonNullable<Scorecard['grade']>, string> = {
   A: 'text-success ring-success/30',
   B: 'text-info ring-info/30',
   C: 'text-warning ring-warning/30',
@@ -50,7 +50,7 @@ export function ScorecardPage() {
   const sc = useVendorQuery<Scorecard>('getVendorScorecard');
   return (
     <div className="space-y-5">
-      <PageHeader title="Scorecard" description={sc.data === undefined ? 'How FarmX rates your service, month by month' : `How FarmX rates your service · ${sc.data.period}`} />
+      <PageHeader title="Scorecard" description={sc.data === undefined ? 'How FarmX rates your service, month by month' : `How FarmX rates your service · ${sc.data.period ?? 'first month not rated yet'}`} />
       <PendingBanner screen={screenOf(SCREEN)} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
@@ -63,7 +63,7 @@ export function ScorecardPage() {
                   <p className={cn('num font-display text-2xl font-bold', below(m) && 'text-danger')}>{show(m.value, m.unit)}</p>
                   <div className="mt-1 flex items-end justify-between gap-2">
                     <span className="text-xs text-muted-foreground">target {show(m.target, m.unit)}</span>
-                    <Sparkline values={m.trend} color={below(m) ? 'var(--danger)' : 'var(--success)'} />
+                    <Sparkline values={m.trend.filter((v): v is number => v !== null)} color={below(m) ? 'var(--danger)' : 'var(--success)'} />
                   </div>
                 </div>
               ))}
@@ -71,13 +71,17 @@ export function ScorecardPage() {
           )}
         </Section>
         <Section screen={SCREEN} title="Overall grade" label="Grade" state={sc}>
-          {(s) => (
-            <div className="grid place-items-center gap-2 py-4">
-              <span className={cn('grid size-28 place-items-center rounded-full font-display text-6xl font-bold ring-8', GRADE[s.grade])}>{s.grade}</span>
-              <p className="num text-lg font-semibold">{s.score} / 100</p>
-              <p className="text-xs text-muted-foreground">{s.period}</p>
-            </div>
-          )}
+          {(s) =>
+            s.grade === null ? (
+              <EmptyState compact title="Not rated yet" text="Your first grade comes after the first full month of receipts." />
+            ) : (
+              <div className="grid place-items-center gap-2 py-4">
+                <span className={cn('grid size-28 place-items-center rounded-full font-display text-6xl font-bold ring-8', GRADE[s.grade])}>{s.grade}</span>
+                <p className="num text-lg font-semibold">{s.score ?? '—'} / 100</p>
+                <p className="text-xs text-muted-foreground">{s.period}</p>
+              </div>
+            )
+          }
         </Section>
       </div>
 

@@ -39,7 +39,7 @@ export interface LadderCategory {
   category: string;
   label: string;
   tiers: LadderTier[];
-  /** A Tier 3 change waits for the Category Manager. */
+  /** A proposed change waits for FarmX (Tier 3 changes for the Category Manager). */
   pendingApproval: boolean;
 }
 
@@ -122,14 +122,21 @@ export interface Day180Lot {
   receivedAt: IsoDateTime;
   graceEndsAt: IsoDateTime;
   decision: Day180Choice | null;
+  /** FarmX decides every choice by hand; REJECTED = choose again. */
+  decisionStatus: 'SUBMITTED' | 'APPROVED' | 'EXECUTED' | 'REJECTED' | null;
 }
 
 /** GET /vendor/liquidation/day180-decisions/{id} (API #181). */
 export interface Day180Detail extends Day180Lot {
-  options: { choice: Day180Choice; fee: Decimal; detail: string }[];
+  /** fee null = quoted by FarmX (freight, destruction). */
+  options: { choice: Day180Choice; fee: Decimal | null; detail: string }[];
   /** Storage charged per day once the grace ends. */
   storagePerDay: Decimal;
   documents: { kind: 'RETURN_PROPOSAL' | 'DEBIT_NOTE' | 'EWAY_BILL'; url: string | null }[];
+  /** FarmX's reason when it did not approve. */
+  reason: string | null;
+  /** RTV or destruction certificate number once carried out. */
+  documentNo: string | null;
 }
 
 /** GET /vendor/liquidation/report (API #183). */

@@ -73,7 +73,7 @@ function WalletChip() {
       <WalletIcon className="size-4 text-primary" aria-hidden />
       <span className="text-muted-foreground">Ad wallet</span>
       <span className="num font-semibold">
-        {wallet.data === undefined ? '₹ —' : formatMoney(toNumber(wallet.data.balance))}
+        {wallet.data === undefined ? '₹ —' : formatMoney(toNumber(wallet.data.cash) + toNumber(wallet.data.bonus))}
       </span>
       {wallet.pending && <span className="size-1.5 rounded-full bg-warning" aria-label="Waiting for backend" />}
     </Link>

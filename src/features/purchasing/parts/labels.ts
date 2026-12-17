@@ -7,15 +7,20 @@ export const QUOTATION: Record<QuotationStatus, { label: string; tone: StatTone 
   SUBMITTED: { label: 'Submitted', tone: 'info' },
   ACCEPTED: { label: 'Accepted', tone: 'success' },
   RETURNED: { label: 'Returned to you', tone: 'warning' },
-  CLOSED: { label: 'Closed', tone: 'muted' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
+  WITHDRAWN: { label: 'Withdrawn', tone: 'muted' },
+  EXPIRED: { label: 'Expired', tone: 'muted' },
 };
 
 export const PO: Record<PoStatus, { label: string; tone: StatTone }> = {
+  PREPARING: { label: 'Being prepared', tone: 'muted' },
   AWAITING_APPROVAL: { label: 'Awaiting approval', tone: 'warning' },
   APPROVED: { label: 'Approved', tone: 'info' },
   DISPATCHED: { label: 'Dispatched', tone: 'primary' },
+  PARTIALLY_RECEIVED: { label: 'Partly received', tone: 'primary' },
   RECEIVED: { label: 'Received', tone: 'success' },
   CLOSED: { label: 'Closed', tone: 'muted' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
   CANCELLED: { label: 'Cancelled', tone: 'danger' },
 };
 

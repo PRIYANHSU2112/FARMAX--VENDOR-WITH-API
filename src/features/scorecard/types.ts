@@ -1,22 +1,24 @@
 import type { IsoDateTime } from '@/api/types';
 
-/* UI data needs of V-13a / V-13b (Design Book p17). No schema is documented: confirm with the backend. */
+/* vendor-service D-79 P4 (#108–111). */
 
 /** GET /vendor/scorecard (API #108). */
 export interface Scorecard {
-  /** "Nov 2026" */
-  period: string;
-  grade: 'A' | 'B' | 'C' | 'D';
-  score: number;
+  /** "Nov 2026"; null until the first monthly rollup. */
+  period: string | null;
+  month: string | null;
+  grade: 'A' | 'B' | 'C' | 'D' | null;
+  score: number | null;
   measures: {
     key: string;
     label: string;
-    value: number;
+    /** null = nothing to measure that month. */
+    value: number | null;
     target: number;
     unit: '%' | 'days' | 'hours' | 'count';
     higherIsBetter: boolean;
-    /** Last six months, oldest first. */
-    trend: number[];
+    /** Last six months, oldest first (null = no data). */
+    trend: (number | null)[];
   }[];
   actions: { actionId: string; measure: string; action: string; impact: string; link: string | null }[];
 }
@@ -32,11 +34,17 @@ export interface Licence {
   expiresOn: string;
   daysLeft: number;
   band: LicenceBand;
-  dependentListings: number;
-  dependentAds: number;
+  categoryIds: string[];
+  /** null = the catalogue / ads did not answer in time. */
+  dependentListings: number | null;
+  /** Listings no other supplier covers. */
+  listingsAtRisk: number | null;
+  dependentAds: number | null;
   suspended: boolean;
   /** Renewal sent (API #110) and waiting for FarmX. */
   renewal: 'NONE' | 'SUBMITTED' | 'REJECTED';
+  /** Why FarmX did not accept the last renewal. */
+  renewalNote: string | null;
 }
 
 /** GET /vendor/licences/registry-checks (API #111). */

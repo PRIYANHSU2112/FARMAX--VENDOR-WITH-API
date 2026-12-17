@@ -21,7 +21,7 @@ const dateTime = new Intl.DateTimeFormat('en-IN', {
 export const formatMoney = (v: number, precise = false) => (precise ? inr2 : inr).format(v);
 export const formatNumber = (v: number) => num.format(v);
 export const formatCompact = (v: number) => compact.format(v);
-export const formatDate = (iso: string) => (iso ? date.format(new Date(iso)) : '—');
+export const formatDate = (iso: string | null | undefined) => (iso ? date.format(new Date(iso)) : '—');
 export const formatDateTime = (iso: string) => (iso ? dateTime.format(new Date(iso)) : '—');
 export const formatPercent = (v: number) => `${v.toFixed(1)}%`;
 

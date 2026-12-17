@@ -29,7 +29,7 @@ import type { Programme, ProgrammeState } from './types';
 const SCREEN = 'V-23a';
 const READY = { data: true, pending: false, error: null, refetch: () => undefined };
 
-/** @screen V-23a Flash sale (Design Book p26): discount inside the guardrail is auto-approved; margin impact; running programmes. */
+/** @screen V-23a Flash sale (Design Book p26): every sale is approved by FarmX by hand (D-79 user rule); margin impact; running programmes. */
 export function FlashSalePage() {
   const [params, setParams] = useSearchParams();
   const f = useFlashSale(draftFrom(params));

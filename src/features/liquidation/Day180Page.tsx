@@ -29,6 +29,9 @@ const CHOICE: Record<Day180Choice, { label: string; text: string }> = {
   EXTEND: { label: 'Extend the term', text: 'Stock stays on sale; storage is charged from the end of grace.' },
   DESTROY: { label: 'Certified destruction', text: 'Destroyed with a certificate; the destruction fee is charged.' },
 };
+const STATUS: Record<NonNullable<Day180Lot['decisionStatus']>, string> = { SUBMITTED: 'with FarmX', APPROVED: 'approved', EXECUTED: 'done', REJECTED: 'not approved' };
+/** A decision FarmX has approved or carried out can no longer change. */
+const settled = (d: Day180Lot) => d.decision !== null && d.decisionStatus !== 'REJECTED';
 const DOC: Record<Day180Detail['documents'][number]['kind'], string> = { RETURN_PROPOSAL: 'Return proposal', DEBIT_NOTE: 'Debit note', EWAY_BILL: 'E-way bill' };
 
 /** @screen V-26a Day-180 decision (Design Book p29): lots past 180 days, three priced options, the decision. */
@@ -63,7 +66,7 @@ export function Day180Page() {
           return <span className={cn('num text-sm font-semibold', days <= 0 ? 'text-danger' : days <= 7 ? 'text-warning' : '')}>{days <= 0 ? 'Grace ended · storage accrues' : `${String(days)} days left`}</span>;
         },
       },
-      { key: 'decision', label: 'Decision', cell: (r) => (r.decision === null ? <Pill tone="warning">Waiting</Pill> : <Pill tone="success">{CHOICE[r.decision].label}</Pill>) },
+      { key: 'decision', label: 'Decision', cell: (r) => (r.decision === null || r.decisionStatus === 'REJECTED' ? <Pill tone="warning">Waiting for you</Pill> : <Pill tone={r.decisionStatus === 'SUBMITTED' ? 'muted' : 'success'}>{CHOICE[r.decision].label} · {STATUS[r.decisionStatus ?? 'SUBMITTED']}</Pill>) },
     ],
     [now],
   );
@@ -95,12 +98,12 @@ export function Day180Page() {
               <div className="space-y-4">
                 <div className="grid gap-3 md:grid-cols-3">
                   {d.options.map((o) => (
-                    <label key={o.choice} className={cn('flex cursor-pointer flex-col gap-2 rounded-xl border p-4 text-sm', (choice ?? d.decision) === o.choice && 'border-primary ring-1 ring-primary', d.decision !== null && 'cursor-default')}>
+                    <label key={o.choice} className={cn('flex cursor-pointer flex-col gap-2 rounded-xl border p-4 text-sm', (choice ?? d.decision) === o.choice && 'border-primary ring-1 ring-primary', settled(d) && 'cursor-default')}>
                       <span className="flex items-center gap-2 font-semibold">
-                        <input type="radio" name="day180" checked={(choice ?? d.decision) === o.choice} disabled={d.decision !== null} onChange={() => setChoice(o.choice)} className="accent-[var(--primary)]" />
+                        <input type="radio" name="day180" checked={(choice ?? d.decision) === o.choice} disabled={settled(d)} onChange={() => setChoice(o.choice)} className="accent-[var(--primary)]" />
                         {CHOICE[o.choice].label}
                       </span>
-                      <span className="num font-display text-xl font-bold">{formatMoney(toNumber(o.fee), true)}</span>
+                      <span className="num font-display text-xl font-bold">{o.fee === null ? 'Quoted by FarmX' : formatMoney(toNumber(o.fee), true)}</span>
                       <span className="text-xs text-muted-foreground">{o.detail === '' ? CHOICE[o.choice].text : o.detail}</span>
                     </label>
                   ))}
@@ -127,12 +130,14 @@ export function Day180Page() {
 
           <Section screen={SCREEN} title="Submit decision" label="Decision" state={detail}>
             {(d) =>
-              d.decision !== null ? (
+              d.decision !== null && settled(d) ? (
                 <p className="text-sm">
-                  Decided: <span className="font-semibold">{CHOICE[d.decision].label}</span>
+                  Decided: <span className="font-semibold">{CHOICE[d.decision].label}</span> · {STATUS[d.decisionStatus ?? 'SUBMITTED']}
+                  {d.documentNo !== null && <span className="block font-mono text-xs text-muted-foreground">{d.documentNo}</span>}
                 </p>
               ) : (
                 <div className="space-y-3 text-sm">
+                  {d.decisionStatus === 'REJECTED' && <p className="text-danger">FarmX did not approve: {d.reason ?? 'no reason given'}. Choose again.</p>}
                   <p className="text-muted-foreground">{choice === null ? 'Pick one of the three options.' : CHOICE[choice].text}</p>
                   <ActionButton action={decide} className="w-full" disabled={choice === null} onClick={() => setConfirming(true)}>
                     <Gavel /> Submit decision
@@ -140,7 +145,7 @@ export function Day180Page() {
                   {confirming && choice !== null && (
                     <ConfirmDialog
                       title={`${CHOICE[choice].label}?`}
-                      text="The decision is final; the documents are made from it."
+                      text="FarmX approves it by hand; the return or destruction papers are made from it."
                       confirmLabel="Submit"
                       busy={decide.busy}
                       onCancel={() => setConfirming(false)}

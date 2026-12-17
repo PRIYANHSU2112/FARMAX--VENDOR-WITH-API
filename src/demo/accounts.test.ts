@@ -14,7 +14,7 @@ afterAll(() => {
 });
 
 const BASE = 'http://localhost:5175';
-const LOGIN = '/v1/auth/auth/admin/login';
+const LOGIN = '/v1/auth/auth/vendor/session';
 const post = (path: string, body: unknown) =>
   fetch(`${BASE}${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
 const data = async <T = Record<string, unknown>>(res: Response) => ((await res.json()) as { data: T }).data;
@@ -41,5 +41,17 @@ describe('dev demo accounts', () => {
     const signIn = await data(await post(LOGIN, { identifier: 'viewer@vendor.test', password: DEMO_PASSWORD }));
     expect((await fetch(`${BASE}/v1/vendor/consignments`, bearer(signIn.accessToken))).status).toBe(503);
     expect(real).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('dev demo cookie session', () => {
+  it('a demo sign-in survives a refresh and ends with sign-out', async () => {
+    const signIn = await data(await post(LOGIN, { identifier: 'demo@vendor.test', password: DEMO_PASSWORD }));
+    const refreshed = await data(await post(`${LOGIN}/refresh`, {}));
+    expect(refreshed.accessToken).toBe(signIn.accessToken);
+    const out = await fetch(`${BASE}${LOGIN}`, { method: 'DELETE', ...bearer(signIn.accessToken) });
+    expect(out.status).toBe(204);
+    real.mockClear();
+    expect(await (await post(`${LOGIN}/refresh`, {})).text()).toBe('real');
   });
 });

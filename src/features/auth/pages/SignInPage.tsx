@@ -2,12 +2,10 @@ import { ArrowLeft, Loader2, LogIn } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 
-import { OpChip, PendingPill } from '@/components/data/PendingApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { getDemo } from '@/api/demo';
-import { OPS } from '@/api/ops';
 
 import { authError } from '../authError';
 import { ROLE_LABEL } from '../roles';
@@ -17,11 +15,11 @@ import { FormError } from '../parts/FormError';
 import { PasswordInput } from '../parts/PasswordInput';
 import { useAuth } from '../useAuth';
 
-type Step = { kind: 'password' } | { kind: 'mfa'; challengeId: string };
+type Step = { kind: 'password' } | { kind: 'mfa'; challengeId: string; methods: string[] };
 
 /** @screen C-01 Sign in: password, then the authenticator code (mandatory for vendors). */
 export function SignInPage() {
-  const { status, signIn, verifyMfa, endedReason } = useAuth();
+  const { status, signIn, verifyMfa, sendSmsCode, endedReason } = useAuth();
   const navigate = useNavigate();
   const demoAccounts = getDemo()?.accounts ?? [];
   const location = useLocation();
@@ -31,6 +29,8 @@ export function SignInPage() {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [recovery, setRecovery] = useState<string | null>(null);
+  /** Masked mobile the SMS code went to; null = authenticator app code. */
+  const [smsTo, setSmsTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +53,7 @@ export function SignInPage() {
     void run(async () => {
       const result = await signIn(identifier.trim(), password);
       setPassword('');
-      if (result.status === 'mfa_required') setStep({ kind: 'mfa', challengeId: result.challengeId });
+      if (result.status === 'mfa_required') setStep({ kind: 'mfa', challengeId: result.challengeId, methods: result.methods });
       else if (result.status === 'mfa_enrollment_required') void navigate('/first-sign-in');
       else void navigate(from, { replace: true });
     });
@@ -61,13 +61,19 @@ export function SignInPage() {
 
   const submitCode = (challengeId: string, value: string, isRecovery: boolean) =>
     run(async () => {
-      await verifyMfa(challengeId, isRecovery ? { recoveryCode: value.trim() } : { code: value });
+      await verifyMfa(
+        challengeId,
+        isRecovery ? { recoveryCode: value.trim() } : { code: value, method: smsTo === null ? 'totp' : 'sms' },
+      );
       void navigate(from, { replace: true });
     }).finally(() => setCode(''));
 
   if (step.kind === 'mfa')
     return (
-      <AuthLayout title="Two-step sign-in" subtitle="Enter the 6-digit code from your authenticator app.">
+      <AuthLayout
+        title="Two-step sign-in"
+        subtitle={smsTo === null ? 'Enter the 6-digit code from your authenticator app.' : `Enter the 6-digit code sent to ${smsTo}.`}
+      >
         {/* @part Two-step code */}
         <form
           onSubmit={(e) => {
@@ -114,6 +120,7 @@ export function SignInPage() {
               className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
               onClick={() => {
                 setStep({ kind: 'password' });
+                setSmsTo(null);
                 setError(null);
               }}
             >
@@ -130,13 +137,30 @@ export function SignInPage() {
               {recovery === null ? 'Use a recovery code' : 'Use the app code'}
             </button>
           </div>
-          <div className="space-y-1.5 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <PendingPill label="SMS code: waiting for backend" />
-              <OpChip op={OPS.postAuthMfaSmsSend} />
+          {step.methods.includes('sms') && recovery === null && (
+            <div className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
+              {smsTo === null ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="font-medium text-primary hover:underline disabled:opacity-50"
+                  onClick={() =>
+                    void run(async () => {
+                      const sent = await sendSmsCode(step.challengeId);
+                      setSmsTo(sent.phone);
+                      setCode('');
+                    })
+                  }
+                >
+                  No phone app at hand? Text me a code
+                </button>
+              ) : (
+                <button type="button" className="font-medium text-primary hover:underline" onClick={() => setSmsTo(null)}>
+                  Use the authenticator app instead
+                </button>
+              )}
             </div>
-            <p>No phone app at hand? SMS codes come once this endpoint is built.</p>
-          </div>
+          )}
         </form>
       </AuthLayout>
     );
@@ -181,6 +205,12 @@ export function SignInPage() {
         <Button type="submit" size="lg" className="w-full" disabled={busy || identifier.trim().length < 3 || password === ''}>
           {busy ? <Loader2 className="animate-spin" /> : <LogIn />} Sign in
         </Button>
+        <p className="text-center text-xs text-muted-foreground">
+          Invited by your company?{' '}
+          <Link to="/accept-invite" className="font-medium text-primary hover:underline">
+            Accept the invitation
+          </Link>
+        </p>
         <p className="text-center text-xs text-muted-foreground">
           New supplier?{' '}
           <Link to="/apply" className="font-medium text-primary hover:underline">

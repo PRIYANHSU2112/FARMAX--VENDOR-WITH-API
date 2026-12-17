@@ -1,11 +1,13 @@
 import { BookOpenCheck, Check, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
+import { toast } from 'sonner';
 
 import { api } from '@/api/client';
-import { OpChip, PendingPill } from '@/components/data/PendingApi';
+import { errorMessage } from '@/api/errors';
+import { useVendorAction } from '@/api/vendor';
+import { ActionButton } from '@/components/data/ActionButton';
 import { ShellSkeleton } from '@/components/layout/ShellSkeleton';
-import { Button } from '@/components/ui/button';
-import { OPS } from '@/api/ops';
 import { cn } from '@/lib/cn';
 
 import { AuthLayout } from '../parts/AuthLayout';
@@ -25,7 +27,7 @@ type StepKey = (typeof STEPS)[number]['key'];
  * enrolment token can do nothing else), then the temporary password is replaced.
  */
 export function FirstSignInPage() {
-  const { status, me, user, enrolment, begin, reload, signOut } = useAuth();
+  const { status, me, user, enrolment, reload, signOut } = useAuth();
   const navigate = useNavigate();
   if (status === 'loading') return <ShellSkeleton />;
   if (enrolment === null && (status !== 'signedIn' || me === null)) return <Navigate to="/sign-in" replace />;
@@ -62,9 +64,14 @@ export function FirstSignInPage() {
         <MfaEnrol
           token={enrolment.token}
           onDone={(tokens) => {
-            // Without tokens in the answer the user signs in again, now with the code.
-            if (tokens === null) void signOut().then(() => navigate('/sign-in'));
-            else void begin(tokens);
+            // The confirm answer may hold a token pair of its own; the portal only uses the cookie
+            // session, so that extra session is closed and the user signs in with the new code.
+            void (tokens === null ? Promise.resolve() : api.op('postAuthLogout', { token: tokens.accessToken }).catch(() => undefined))
+              .then(signOut)
+              .then(() => {
+                toast.success('Two-factor sign-in is on. Sign in with your code.');
+                void navigate('/sign-in');
+              });
           }}
         />
       )}
@@ -84,34 +91,11 @@ export function FirstSignInPage() {
       )}
 
       {/* @part Listing Guide acknowledgement */}
-      {active === 'guide' && (
-        <div className="space-y-4">
-          <div className="panel space-y-3 p-4">
-            <p className="flex items-center gap-2 font-semibold">
-              <BookOpenCheck className="size-5 text-primary" /> Listing Guide and verification terms
-            </p>
-            <p className="text-sm text-muted-foreground">
-              FarmX creates and prices every listing. You confirm product facts, keep licences valid
-              and answer catalogue checks; your acknowledgement is stored with a timestamp.
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5 border-t pt-3">
-              <PendingPill />
-              <OpChip op={OPS.postVendorOnboardingAcknowledge} />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              The acknowledgement cannot be recorded until this endpoint is built. You can continue
-              now; the portal will ask for it once it is live.
-            </p>
-          </div>
-          <Button size="lg" className="w-full" onClick={() => void navigate('/', { replace: true })}>
-            <ShieldCheck /> Continue to the portal
-          </Button>
-        </div>
-      )}
+      {active === 'guide' && <GuideAcknowledgement onDone={() => void navigate('/', { replace: true })} />}
 
       <p className="mt-6 flex items-start gap-2 rounded-xl bg-surface-muted/60 px-3 py-2.5 text-xs text-muted-foreground">
         <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" />
-        Closing or reloading this page signs you out: your session lives in this tab only.
+        Sign-in stays on this browser until you sign out or the session ends.
       </p>
       <button
         type="button"
@@ -121,5 +105,44 @@ export function FirstSignInPage() {
         Sign out
       </button>
     </AuthLayout>
+  );
+}
+
+/** The Listing Guide version the acknowledgement records (#35). */
+const GUIDE_VERSION = '2026-12';
+
+/** #35: both documents acknowledged (version + time + IP per user); no skip option. */
+function GuideAcknowledgement({ onDone }: { onDone: () => void }) {
+  const ack = useVendorAction('postVendorOnboardingAcknowledge');
+  const [read, setRead] = useState(false);
+  const save = async () => {
+    try {
+      for (const documentKey of ['LISTING_GUIDE', 'VERIFICATION_TERMS'])
+        await ack.run({ body: { documentKey, documentVersion: GUIDE_VERSION } });
+      ack.reset();
+      onDone();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <div className="panel space-y-3 p-4">
+        <p className="flex items-center gap-2 font-semibold">
+          <BookOpenCheck className="size-5 text-primary" /> Listing Guide and verification terms
+        </p>
+        <p className="text-sm text-muted-foreground">
+          FarmX creates and prices every listing. You confirm product facts, keep licences valid and answer catalogue checks;
+          your acknowledgement is stored with a timestamp.
+        </p>
+        <label className="flex items-start gap-2.5 border-t pt-3 text-sm">
+          <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} className="mt-0.5 size-4 accent-[var(--primary)]" />
+          <span>I have read the Listing Guide (version {GUIDE_VERSION}) and the verification terms.</span>
+        </label>
+      </div>
+      <ActionButton action={ack} size="lg" className="w-full" disabled={!read} onClick={() => void save()}>
+        <ShieldCheck /> Acknowledge and continue
+      </ActionButton>
+    </div>
   );
 }

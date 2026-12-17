@@ -22,7 +22,7 @@ export function DaysPill({ days, unit = 'd' }: { days: number; unit?: string }) 
   );
 }
 
-export function FlaggedList({ rows }: { rows: DashboardView['flagged'] }) {
+export function FlaggedList({ rows }: { rows: NonNullable<DashboardView['flagged']> }) {
   if (rows.length === 0) return <EmptyState compact title="Nothing flagged" text="No batch is near expiry or past day 150." />;
   return (
     <ul className="-mx-2 divide-y">
@@ -43,7 +43,7 @@ export function FlaggedList({ rows }: { rows: DashboardView['flagged'] }) {
 }
 
 /** SLA of 2 working hours: red under 30 minutes left, amber under an hour. */
-export function LeadsList({ rows, now }: { rows: DashboardView['leads']; now: number }) {
+export function LeadsList({ rows, now }: { rows: NonNullable<DashboardView['leads']>; now: number }) {
   if (rows.length === 0) return <EmptyState compact title="No new leads" text="Leads from farms in your territories land here." />;
   return (
     <ul className="-mx-2 divide-y">
@@ -72,7 +72,7 @@ export function LeadsList({ rows, now }: { rows: DashboardView['leads']; now: nu
   );
 }
 
-export function LicenceList({ rows }: { rows: DashboardView['licences'] }) {
+export function LicenceList({ rows }: { rows: NonNullable<DashboardView['licences']> }) {
   if (rows.length === 0) return <EmptyState compact title="No licence expiring" text="Licences due in 90 days show here." />;
   return (
     <div className="space-y-3">
@@ -93,7 +93,7 @@ export function LicenceList({ rows }: { rows: DashboardView['licences'] }) {
   );
 }
 
-export function AdSlotCard({ ads }: { ads: DashboardView['ads'] }) {
+export function AdSlotCard({ ads }: { ads: NonNullable<DashboardView['ads']> }) {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex items-end justify-between gap-3">

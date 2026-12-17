@@ -1,7 +1,8 @@
+import { APPLICANT_HEADER, applicantSession } from './applicant';
 import { getDemo } from './demo';
 import { ApiError, toApiError } from './errors';
 import { AUX, OPS, type AuxKey, type Method, type OpKey, type VendorOp } from './ops';
-import { API_BASE, session, type Session } from './session';
+import { API_BASE, session, VENDOR_WEB_HEADER, type Session } from './session';
 import type { ApiResult, CallOptions, PageMeta } from './types';
 
 /** A gateway route, `{name}` = path parameter. */
@@ -73,8 +74,11 @@ export function createClient(deps: ClientDeps) {
   async function send(target: Target, input: CallInput, token: string | null): Promise<Response> {
     const isWrite = target.method !== 'GET';
     const url = `${deps.baseUrl}${buildPath(target.path, input.params)}${buildQuery(input.query)}`;
-    const headers = new Headers({ Accept: 'application/json, */*' });
+    // The vendor session routes need it; every other route ignores it.
+    const headers = new Headers({ Accept: 'application/json, */*', [VENDOR_WEB_HEADER]: '1' });
     if (token !== null) headers.set('Authorization', `Bearer ${token}`);
+    const applicant = applicantSession.appliesTo(target.path) ? applicantSession.get() : null;
+    if (applicant !== null) headers.set(APPLICANT_HEADER, applicant);
     if (input.ifMatch !== undefined)
       headers.set('If-Match', `"${String(input.ifMatch).replace(/^(W\/)?"|"$/g, '')}"`);
     if (input.idempotencyKey !== undefined) headers.set('Idempotency-Key', input.idempotencyKey);
@@ -115,6 +119,9 @@ export function createClient(deps: ClientDeps) {
       const fresh = await deps.session.refresh(used);
       res = await send(target, input, fresh);
     }
+    // Onboarding answers renew the applicant session (create / resume / reapply start one).
+    const renewed = res.headers.get(APPLICANT_HEADER);
+    if (renewed !== null && applicantSession.appliesTo(target.path)) applicantSession.set(renewed);
     if (!res.ok) throw await toApiError(res, isWrite);
     const base = { etag: res.headers.get('etag'), status: res.status };
     if (res.status === 204) return { ...base, data: null as T };

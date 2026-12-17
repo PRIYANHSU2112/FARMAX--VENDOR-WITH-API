@@ -4,7 +4,6 @@ import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 
 import { errorMessage } from '@/api/errors';
-import type { MasterItem } from '@/api/master';
 import { useVendorAction, useVendorQuery } from '@/api/vendor';
 import { FormField } from '@/components/common/FormField';
 import { ActionButton } from '@/components/data/ActionButton';
@@ -16,13 +15,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { screenOf } from '@/config/lookup';
 import { cn } from '@/lib/cn';
-import { isAadhaar, isEmail, isGstin, isMobile, maskAadhaar } from '@/lib/validate';
+import { isEmail, isGstin, isMobile } from '@/lib/validate';
 
 import { PublicLayout } from './PublicLayout';
-import type { ApplicationDraft, ApplicationView } from './types';
+import type { ApplicationDraft, ApplicationView, CategoryItem } from './types';
 
 const SCREEN = 'V-01a';
-const STEPS = ['Company', 'Contact', 'Categories', 'Aadhaar', 'Documents'] as const;
+const STEPS = ['Company', 'Contact', 'Categories', 'Signatory', 'Documents'] as const;
 
 const EMPTY: ApplicationDraft = {
   companyName: '',
@@ -75,15 +74,16 @@ export function ApplyPage() {
   const [step, setStep] = useState(0);
   const [d, setD] = useState<ApplicationDraft>(EMPTY);
   const [app, setApp] = useState<ApplicationView | null>(null);
-  const [aadhaar, setAadhaar] = useState('');
+  const [signatory, setSignatory] = useState('');
+  const [last4, setLast4] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const set = <K extends keyof ApplicationDraft>(k: K, v: ApplicationDraft[K]) => setD((s) => ({ ...s, [k]: v }));
 
   const resume = useVendorQuery<ApplicationView>('getVendorApplicationsById', { params: { id: draftId ?? '-' } }, draftId !== null);
-  const categories = useVendorQuery<MasterItem[]>('getMasterProductCategories');
+  const categories = useVendorQuery<CategoryItem[]>('getMasterProductCategories');
   const gstinOk = isGstin(d.gstin);
-  const duplicate = useVendorQuery<{ exists: boolean }>('getVendorApplicationsCheckGstin', { query: { gstin: d.gstin.trim().toUpperCase() } }, gstinOk);
+  const duplicate = useVendorQuery<{ exists: boolean; inReview: boolean }>('getVendorApplicationsCheckGstin', { query: { gstin: d.gstin.trim().toUpperCase() } }, gstinOk);
   const create = useVendorAction<ApplicationView>('postVendorApplications');
   const patch = useVendorAction<ApplicationView>('patchVendorApplicationsById');
   const resumeLink = useVendorAction('postVendorApplicationsByIdResumeLink');
@@ -99,7 +99,7 @@ export function ApplyPage() {
 
   const current = app ?? resume.data ?? null;
   const id = current?.applicationId ?? null;
-  const blockers = [...problems(step, d), ...(step === 0 && duplicate.data?.exists === true ? ['A GSTIN not yet registered'] : [])];
+  const blockers = [...problems(step, d), ...(step === 0 && (duplicate.data?.exists === true || duplicate.data?.inReview === true) ? ['A GSTIN not yet registered'] : [])];
 
   const save = async () => {
     try {
@@ -120,10 +120,18 @@ export function ApplyPage() {
           <p className="text-sm font-medium text-primary">Become a FarmX supplier</p>
           <h1 className="font-display text-3xl font-bold tracking-tight">Apply in five steps</h1>
           <p className="text-sm text-muted-foreground">
-            {current === null ? 'About 10 minutes. Have your GSTIN, company documents and the signatory’s Aadhaar ready.' : `Application ${current.applicationNo}`}
+            {current === null ? 'About 10 minutes. Have your GSTIN, company documents and the signatory’s details ready.' : `Application ${current.applicationNo}`}
           </p>
         </div>
         <PendingBanner screen={screenOf(SCREEN)} />
+        {draftId !== null && resume.error !== null && (
+          <Panel>
+            <p className="text-sm text-warning">{errorMessage(resume.error)}</p>
+            <Button asChild variant="outline" className="mt-3">
+              <Link to="/apply/status">Get a resume link</Link>
+            </Button>
+          </Panel>
+        )}
 
         <Panel>
           {/* @part 5-step stepper and draft */}
@@ -159,6 +167,8 @@ export function ApplyPage() {
                   <div className="mt-4 rounded-xl border border-dashed px-3 py-2 text-xs text-muted-foreground">
                     {duplicate.pending ? (
                       'Duplicate check: waits for GET /vendor-applications/check-gstin (API #25).'
+                    ) : duplicate.data?.inReview === true ? (
+                      <span className="text-warning">An application with this GSTIN is already in review. <Link to="/apply/status" className="font-medium text-primary underline">Track it</Link></span>
                     ) : duplicate.data?.exists === true ? (
                       <span className="text-warning">
                         This GSTIN is already registered. <Link to="/sign-in" className="font-medium text-primary underline">Sign in instead</Link>
@@ -182,7 +192,7 @@ export function ApplyPage() {
                   <FormField id="pemail" label="Email" required>
                     <Input id="pemail" type="email" value={d.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} autoComplete="email" />
                   </FormField>
-                  <FormField id="mobile" label="Mobile" required help="10 digits">
+                  <FormField id="mobile" label="Mobile" required help="10 digits: the verification code goes here">
                     <Input id="mobile" inputMode="tel" value={d.mobile} onChange={(e) => set('mobile', e.target.value)} autoComplete="tel" />
                   </FormField>
                 </div>
@@ -193,7 +203,9 @@ export function ApplyPage() {
               <Section screen={SCREEN} title="Product category chips" label="What will you supply?" state={categories}>
                 {(list) => (
                   <div className="flex flex-wrap gap-2">
-                    {list.map((c) => {
+                    {list
+                      .filter((c) => c.parent === null)
+                      .map((c) => {
                       const on = d.categories.includes(c.code);
                       return (
                         <button
@@ -214,19 +226,16 @@ export function ApplyPage() {
 
             {/* @part Aadhaar OTP */}
             {step === 3 && (
-              <Panel title="Authorised signatory" hint="Aadhaar is verified by OTP, stored masked and reused for e-signing agreements">
+              <Panel title="Authorised signatory" hint="We verify the mobile number by a code; FarmX staff confirm the identity. Only the last 4 Aadhaar digits are kept.">
                 <div className="form-grid">
-                  <FormField
-                    id="aadhaar"
-                    label="Aadhaar number"
-                    required
-                    help={aadhaar.length === 12 && isAadhaar(aadhaar) ? `Stored as ${maskAadhaar(aadhaar)}` : '12 digits'}
-                    error={aadhaar.length === 12 && !isAadhaar(aadhaar) ? 'This Aadhaar number is not valid' : undefined}
-                  >
-                    <Input id="aadhaar" inputMode="numeric" autoComplete="off" type="password" maxLength={12} value={aadhaar} onChange={(e) => setAadhaar(e.target.value.replace(/\D/g, ''))} />
+                  <FormField id="signatory" label="Signatory name" required>
+                    <Input id="signatory" value={signatory} onChange={(e) => setSignatory(e.target.value)} autoComplete="name" />
+                  </FormField>
+                  <FormField id="last4" label="Aadhaar: last 4 digits" required help={last4.length === 4 ? `Stored as XXXX XXXX ${last4}` : 'Never the full number'}>
+                    <Input id="last4" inputMode="numeric" autoComplete="off" maxLength={4} value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))} />
                   </FormField>
                   {otpSent && (
-                    <FormField id="otp" label="OTP" required help="Sent to the mobile linked to this Aadhaar">
+                    <FormField id="otp" label="Code" required help={`Sent to the mobile number ${d.mobile}`}>
                       <Input id="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
                     </FormField>
                   )}
@@ -235,10 +244,10 @@ export function ApplyPage() {
                   <ActionButton
                     action={sendOtp}
                     variant="outline"
-                    disabled={id === null || !isAadhaar(aadhaar)}
+                    disabled={id === null || signatory.trim().length < 2 || last4.length !== 4 || current?.mobileVerified === true}
                     onClick={() =>
                       void sendOtp
-                        .run({ params: { id: id ?? '' }, body: { aadhaar } })
+                        .run({ params: { id: id ?? '' }, body: { signatoryName: signatory.trim(), aadhaarLast4: last4 } })
                         .then(() => {
                           sendOtp.reset();
                           setOtpSent(true);
@@ -246,7 +255,7 @@ export function ApplyPage() {
                         .catch((e: unknown) => toast.error(errorMessage(e)))
                     }
                   >
-                    Send OTP
+                    Send code
                   </ActionButton>
                   {otpSent && (
                     <ActionButton
@@ -258,8 +267,8 @@ export function ApplyPage() {
                           .then((v) => {
                             verifyOtp.reset();
                             setApp(v);
-                            setAadhaar('');
-                            toast.success('Aadhaar verified');
+                            setOtp('');
+                            toast.success('Mobile number verified');
                           })
                           .catch((e: unknown) => toast.error(errorMessage(e)))
                       }
@@ -268,8 +277,12 @@ export function ApplyPage() {
                     </ActionButton>
                   )}
                 </div>
-                {id === null && <p className="mt-3 text-xs text-muted-foreground">Save the draft first: the OTP belongs to an application.</p>}
-                {current?.aadhaarVerified === true && <p className="mt-3 text-sm text-success">Verified · {current.aadhaarMasked}</p>}
+                {id === null && <p className="mt-3 text-xs text-muted-foreground">Save the draft first: the code belongs to an application.</p>}
+                {current?.mobileVerified === true && (
+                  <p className="mt-3 text-sm text-success">
+                    Verified · {current.signatoryName} · {current.aadhaarMasked}
+                  </p>
+                )}
               </Panel>
             )}
 

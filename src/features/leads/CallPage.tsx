@@ -1,5 +1,5 @@
 import { ArrowLeft, CheckCircle2, Circle, PhoneCall, Save } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 
@@ -43,13 +43,8 @@ export function CallPage() {
   const open = current !== null && !current.dispositionLogged;
   const blocker = useBlocker(({ currentLocation, nextLocation }) => open && !closed.current && currentLocation.pathname !== nextLocation.pathname);
   const { refetch } = lead;
-
-  // Call state arrives through the telephony webhook (API #190); read the lead again while the call runs.
-  useEffect(() => {
-    if (!live(current)) return;
-    const t = setInterval(() => void refetch(), 3000);
-    return () => clearInterval(t);
-  }, [current, refetch]);
+  // Manual call (no bridge yet): the number comes back only to the assigned rep, once per start.
+  const contact = call?.phone === undefined ? null : { phone: call.phone, name: call.farmerName ?? null };
 
   const startedAt = current === null || current.startedAt === null ? null : new Date(current.startedAt).getTime();
   const endedAt = current === null || current.endedAt === null ? now : new Date(current.endedAt).getTime();
@@ -58,7 +53,7 @@ export function CallPage() {
     <div className="space-y-5">
       <PageHeader
         title="On the bridge"
-        description="The farmer's number stays hidden; the platform connects you"
+        description="Call from your phone. The number is shown only to the assigned rep, after acknowledgement, and every view is logged"
         actions={
           <Button asChild variant="ghost">
             <Link to={`/leads?lead=${encodeURIComponent(id)}`}>
@@ -97,8 +92,16 @@ export function CallPage() {
                       .catch((e: unknown) => toast.error(errorMessage(e)))
                   }
                 >
-                  <PhoneCall /> {current === null ? 'Start bridged call' : 'Call again'}
+                  <PhoneCall /> {current === null ? 'Show number and start call' : 'Call again'}
                 </ActionButton>
+                {contact !== null && (
+                  <p className="text-sm">
+                    {contact.name ?? 'Farmer'}:{' '}
+                    <a className="num font-semibold text-primary underline" href={`tel:${contact.phone}`}>
+                      {contact.phone}
+                    </a>
+                  </p>
+                )}
                 {!l.consent.calls && <p className="text-xs text-danger">The farmer has not agreed to calls.</p>}
               </div>
               <div className="space-y-2">

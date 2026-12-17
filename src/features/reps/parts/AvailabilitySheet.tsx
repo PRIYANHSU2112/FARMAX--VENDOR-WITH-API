@@ -22,16 +22,17 @@ const CALL_TYPES: { value: CallType; label: string }[] = [
 ];
 
 /** Weekly windows, call types, covered pin codes and daily cap of one rep (API #118). */
-export function AvailabilitySheet({ rep, onClose, onSaved }: { rep: RepWeek['reps'][number]; onClose: () => void; onSaved: () => void }) {
+export function AvailabilitySheet({ rep, reps, onClose, onSaved }: { rep: RepWeek['reps'][number]; reps: RepWeek['reps']; onClose: () => void; onSaved: () => void }) {
   const save = useVendorAction('putVendorRepsByIdAvailability');
   const [windows, setWindows] = useState<Window[]>(rep.windows);
   const [types, setTypes] = useState<CallType[]>(rep.callTypes);
   const [pins, setPins] = useState(rep.pinCodes.join(', '));
   const [cap, setCap] = useState(String(rep.dailyCap));
+  const [backup, setBackup] = useState(rep.backupRepId ?? '');
   const pinList = [...new Set(pins.split(/[\s,;]+/).filter(Boolean))];
   const badPins = pinList.filter((p) => !/^\d{6}$/.test(p));
   const badWindow = windows.some((w) => !isHalfHour(w.start) || !isHalfHour(w.end) || w.end <= w.start);
-  const capOk = /^\d+$/.test(cap) && Number(cap) >= 1 && Number(cap) <= 50;
+  const capOk = /^\d+$/.test(cap) && Number(cap) >= 1 && Number(cap) <= 48;
   const ok = !badWindow && badPins.length === 0 && pinList.length > 0 && types.length > 0 && capOk;
   const setWindow = (i: number, change: Partial<Window>) => setWindows((ws) => ws.map((w, j) => (j === i ? { ...w, ...change } : w)));
   const close = () => {
@@ -53,7 +54,7 @@ export function AvailabilitySheet({ rep, onClose, onSaved }: { rep: RepWeek['rep
           disabled={!ok}
           onClick={() =>
             void save
-              .run({ params: { id: rep.repId }, body: { windows, callTypes: types, pinCodes: pinList, dailyCap: Number(cap) } })
+              .run({ params: { id: rep.repId }, body: { windows, callTypes: types, pinCodes: pinList, dailyCap: Number(cap), backupRepId: backup === '' ? null : backup } })
               .then(() => {
                 save.reset();
                 toast.success('Availability saved');
@@ -118,8 +119,20 @@ export function AvailabilitySheet({ rep, onClose, onSaved }: { rep: RepWeek['rep
         <FormField id="av-pins" label="Covered pin codes" required help="6-digit pin codes, comma separated" error={badPins.length > 0 ? `Not a pin code: ${badPins.join(', ')}` : undefined} counter={`${String(pinList.length)}`}>
           <textarea id="av-pins" rows={3} value={pins} onChange={(e) => setPins(e.target.value)} className="field-input h-auto py-2.5 font-mono text-sm" />
         </FormField>
-        <FormField id="av-cap" label="Daily cap" required help="Most calls a day (1–50)" error={cap !== '' && !capOk ? 'Between 1 and 50' : undefined}>
+        <FormField id="av-cap" label="Daily cap" required help="Most calls a day (1–48)" error={cap !== '' && !capOk ? 'Between 1 and 48' : undefined}>
           <Input id="av-cap" inputMode="numeric" value={cap} onChange={(e) => setCap(e.target.value)} className="w-32" />
+        </FormField>
+        <FormField id="av-backup" label="Back-up rep" help="Takes this rep's leads while they are on leave">
+          <select id="av-backup" value={backup} onChange={(e) => setBackup(e.target.value)} className="field-input">
+            <option value="">No back-up</option>
+            {reps
+              .filter((r) => r.repId !== rep.repId)
+              .map((r) => (
+                <option key={r.repId} value={r.repId}>
+                  {r.name}
+                </option>
+              ))}
+          </select>
         </FormField>
       </div>
     </Sheet>

@@ -27,7 +27,7 @@ export function LadderEditor({ ladder, onSaved }: { ladder: readonly LadderCateg
         <fieldset key={c.category} className="space-y-2 rounded-xl border p-3">
           <legend className="flex items-center gap-2 px-1 text-sm font-semibold">
             {c.label}
-            {c.pendingApproval && <Pill tone="warning">Tier 3 change waiting</Pill>}
+            {c.pendingApproval && <Pill tone="warning">Change waiting for approval</Pill>}
           </legend>
           <div className="grid grid-cols-[auto_1fr_1fr] items-center gap-x-3 gap-y-2 text-sm">
             <span className="text-xs text-muted-foreground">Tier</span>
@@ -46,7 +46,7 @@ export function LadderEditor({ ladder, onSaved }: { ladder: readonly LadderCateg
           ))}
         </ul>
       )}
-      {approval && <p className="text-xs text-warning">Tier 3 changes go to the Category Manager; the rest apply at once.</p>}
+      <p className="text-xs text-muted-foreground">FarmX approves every ladder change by hand{approval ? '; Tier 3 changes go to the Category Manager' : ''}.</p>
       <ActionButton
         action={save}
         className="w-full"
@@ -56,7 +56,7 @@ export function LadderEditor({ ladder, onSaved }: { ladder: readonly LadderCateg
             .run({ body: { categories: draft.map((c) => ({ category: c.category, tiers: c.tiers.map(({ tier, daysToExpiry, discountPct }) => ({ tier, daysToExpiry, discountPct })) })) } })
             .then(() => {
               save.reset();
-              toast.success(approval ? 'Saved; Tier 3 waits for the Category Manager' : 'Ladder saved');
+              toast.success(approval ? 'Sent; Tier 3 waits for the Category Manager' : 'Sent to FarmX for approval');
               onSaved();
             })
             .catch((e: unknown) => toast.error(errorMessage(e)))

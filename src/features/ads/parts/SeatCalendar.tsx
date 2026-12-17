@@ -2,24 +2,25 @@ import { isoDay } from '@/components/data/dateRange';
 import { cn } from '@/lib/cn';
 import { formatInrShort, toNumber } from '@/lib/format';
 
-import type { CalendarDay } from '../types';
+import type { FillTag, PlacementCalendar } from '../types';
 
-const BUCKET: Record<CalendarDay['bucket'], { label: string; tint: string }> = {
-  LOW: { label: 'Low fare', tint: 'bg-success/10' },
-  MID: { label: 'Mid', tint: 'bg-info/10' },
-  HIGH: { label: 'High', tint: 'bg-warning/12' },
-  PEAK: { label: 'Peak', tint: 'bg-danger/12' },
+const FILL: Record<FillTag, { label: string; tint: string }> = {
+  SAVER: { label: 'Saver fare', tint: 'bg-success/10' },
+  STANDARD: { label: 'Standard', tint: 'bg-info/10' },
+  FLEX: { label: 'Flex', tint: 'bg-warning/12' },
+  LAST_SLOTS: { label: 'Last seats', tint: 'bg-danger/12' },
 };
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** A month of slot-days like a seat map: live fare, fare bucket, seats sold; sold-out and past days cannot be picked. */
-export function SeatCalendar({ month, days, selected, onToggle }: { month: string; days: readonly CalendarDay[]; selected: readonly string[]; onToggle: (date: string) => void }) {
+type Day = PlacementCalendar['days'][number];
+
+/** A month of slot-days like a seat map: live fare, fill tag, seats left; full and closed days cannot be picked. */
+export function SeatCalendar({ month, days, selected, onToggle }: { month: string; days: readonly Day[]; selected: readonly string[]; onToggle: (date: string) => void }) {
   const [y, m] = month.split('-').map(Number);
   const first = new Date(y ?? 0, (m ?? 1) - 1, 1);
   const count = new Date(y ?? 0, m ?? 1, 0).getDate();
   const lead = (first.getDay() + 6) % 7;
-  const tomorrow = isoDay(new Date(Date.now() + 864e5));
-  const byDate = new Map(days.map((d) => [d.date, d]));
+  const byDate = new Map(days.map((d) => [d.day, d]));
 
   return (
     <div className="space-y-3">
@@ -36,31 +37,34 @@ export function SeatCalendar({ month, days, selected, onToggle }: { month: strin
           const date = isoDay(new Date(first.getFullYear(), first.getMonth(), i + 1));
           const d = byDate.get(date);
           const on = selected.includes(date);
-          const blocked = d === undefined || d.soldOut || date < tomorrow;
+          const blocked = d === undefined || !d.available;
           return (
             <button
               key={date}
               type="button"
-              disabled={blocked}
+              disabled={blocked && !on}
               aria-pressed={on}
-              aria-label={d === undefined ? `${date}: not on sale` : `${date}: ${formatInrShort(toNumber(d.fare))}, ${String(d.sold)} of ${String(d.capacity)} seats sold${d.soldOut ? ', sold out' : ''}`}
+              title={d?.reason ?? undefined}
+              aria-label={
+                d === undefined || d.fare === null
+                  ? `${date}: not on sale`
+                  : `${date}: ${formatInrShort(toNumber(d.fare))}${d.seatsLeft === null ? '' : `, ${String(d.seatsLeft)} seats left`}${d.available ? '' : `, ${d.reason ?? 'closed'}`}`
+              }
               onClick={() => onToggle(date)}
               className={cn(
                 'relative flex min-h-16 flex-col rounded-lg border p-1.5 text-left transition-colors',
-                d !== undefined && BUCKET[d.bucket].tint,
+                d !== undefined && FILL[d.fillTag].tint,
                 on && 'border-primary ring-2 ring-primary',
                 blocked && 'cursor-not-allowed opacity-45',
                 !blocked && !on && 'hover:border-primary/50',
               )}
             >
               <span className="text-xs font-semibold">{i + 1}</span>
-              {d !== undefined && (
+              {d !== undefined && d.fare !== null && (
                 <>
-                  <span className={cn('num text-[11px] font-medium', d.soldOut && 'line-through')}>{formatInrShort(toNumber(d.fare))}</span>
-                  <span className="mt-auto h-1 overflow-hidden rounded-full bg-surface-muted">
-                    <span className="block h-full bg-primary" style={{ width: `${String(Math.min(100, (d.sold / Math.max(d.capacity, 1)) * 100))}%` }} />
-                  </span>
-                  {d.soldOut && <span className="absolute top-1 right-1 text-[9px] font-bold text-danger">FULL</span>}
+                  <span className={cn('num text-[11px] font-medium', !d.available && 'line-through')}>{formatInrShort(toNumber(d.fare))}</span>
+                  {d.seatsLeft !== null && <span className="mt-auto text-[10px] text-muted-foreground">{d.seatsLeft} left</span>}
+                  {!d.available && <span className="absolute top-1 right-1 text-[9px] font-bold text-danger">FULL</span>}
                 </>
               )}
             </button>
@@ -68,14 +72,11 @@ export function SeatCalendar({ month, days, selected, onToggle }: { month: strin
         })}
       </div>
       <div className="flex flex-wrap gap-3 text-xs">
-        {(Object.keys(BUCKET) as CalendarDay['bucket'][]).map((b) => (
+        {(Object.keys(FILL) as FillTag[]).map((b) => (
           <span key={b} className="flex items-center gap-1.5">
-            <span className={cn('size-3 rounded border', BUCKET[b].tint)} /> {BUCKET[b].label}
+            <span className={cn('size-3 rounded border', FILL[b].tint)} /> {FILL[b].label}
           </span>
         ))}
-        <span className="flex items-center gap-1.5">
-          <span className="h-1 w-4 rounded-full bg-primary" /> Seats sold
-        </span>
       </div>
     </div>
   );

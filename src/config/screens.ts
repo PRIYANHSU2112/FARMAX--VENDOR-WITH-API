@@ -225,10 +225,10 @@ export const SCREENS: readonly ScreenDef[] = [
     roles: ADMIN,
     reqs: 'FR-VDR-08, FR-VDR-09, FR-VDR-22',
     sections: [
-      { title: 'Agreement cards', kind: 'card', ops: [37], shows: 'Exclusivity, distribution, consignment: status, term, renewal date', rules: 'Pending signature; signed and countersigned; renewal alert' },
+      { title: 'Agreement cards', kind: 'card', ops: [37], shows: 'Exclusivity, distribution, consignment: status, term, renewal date', rules: 'Waiting for you; accepted (FarmX to countersign); active; renewal alert' },
       { title: 'Document viewer', kind: 'viewer', ops: [38], shows: 'Agreement document, highlighted risk clauses, effective-dated rates' },
-      { title: 'Acknowledge and Aadhaar e-sign', kind: 'form', ops: [39, 40], shows: 'Risk clause tick, e-sign start, OTP to complete', rules: 'E-sign needs the risk clause tick' },
-      { title: 'Download signed PDF', kind: 'action', ops: [41], shows: 'Signed PDF' },
+      { title: 'Accept with mobile OTP', kind: 'form', ops: [39, 40], shows: 'Risk clause tick, code to your verified mobile, accept or decline', rules: 'OTP-confirmed acceptance (not Aadhaar e-sign) needs the risk clause tick; FarmX countersigns' },
+      { title: 'Download PDF', kind: 'action', ops: [41], shows: 'Agreement PDF with the acceptance and countersign record' },
     ],
   },
   {
@@ -295,6 +295,7 @@ export const SCREENS: readonly ScreenDef[] = [
       { title: 'Header and lines', kind: 'table', ops: [64], shows: 'Node, delivery window, cold-chain needs, approver; items, batch expectation, qty, rate, tax' },
       { title: 'Document checklist', kind: 'form', ops: [65, 66], shows: 'Proforma, challan, goods-on-approval note, e-way bill: status, upload' },
       { title: 'Dispatch form', kind: 'form', ops: [67], shows: 'Vehicle, driver, temperature logger', rules: 'Locked until all papers are uploaded' },
+      { title: 'Dispatches', kind: 'table', ops: [64], shows: 'Each dispatch: vehicle, units, value, ETA, warehouse status, refusal reason' },
       { title: 'Three-way match', kind: 'table', ops: [68], shows: 'PO vs GRN vs invoice per line, tolerance, variance' },
     ],
   },

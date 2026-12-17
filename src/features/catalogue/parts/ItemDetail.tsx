@@ -58,6 +58,7 @@ export function ItemDetail({ itemId }: { itemId: string }) {
   const [correcting, setCorrecting] = useState<string | null>(null);
   const refresh = () => {
     void item.refetch();
+    void corrections.refetch();
     void preview.refetch();
     void versions.refetch();
   };
@@ -203,7 +204,7 @@ export function ItemDetail({ itemId }: { itemId: string }) {
                       {c.fieldLabel} → <span className="font-semibold">{c.requested}</span>
                     </span>
                   ),
-                  text: [c.reason, c.status === 'OPEN' ? 'Waiting for FarmX' : c.status === 'APPROVED' ? 'Approved' : 'Not accepted', c.note].filter(Boolean).join(' · '),
+                  text: [c.reason, c.comment, c.status === 'OPEN' ? 'Waiting for FarmX' : c.status === 'APPROVED' ? 'Approved: the catalogue team updates the listing' : 'Not accepted', c.note].filter(Boolean).join(' · '),
                 }))}
               />
             )

@@ -33,7 +33,7 @@ const COLUMNS: Column<CatalogueRow>[] = [
       </span>
     ),
   },
-  { key: 'category', label: 'Category', cell: (r) => r.category },
+  { key: 'category', label: 'Category', cell: (r) => r.category ?? '—' },
   { key: 'state', label: 'State', cell: (r) => <Pill tone={STATE[r.state].tone}>{STATE[r.state].label}</Pill> },
   { key: 'corrections', label: 'Open corrections', align: 'right', cell: (r) => (r.openCorrections > 0 ? <Pill tone="info">{r.openCorrections}</Pill> : '—') },
   { key: 'changed', label: 'Changed', cell: (r) => formatDateTime(r.changedAt) },
@@ -43,12 +43,12 @@ const COLUMNS: Column<CatalogueRow>[] = [
 export function CataloguePage() {
   const [params, setParams] = useSearchParams();
   const itemId = params.get('item');
-  const [tab, setTab] = useState<Tab>('WAITING');
+  const [tab, setTab] = useState<Tab>('NEW');
   const [text, setText] = useState('');
   const [category, setCategory] = useState('');
   const q = useDebounced(text.trim());
   const categories = useVendorQuery<MasterItem[]>('getMasterProductCategories');
-  const query = useMemo(() => ({ state: tab === 'ALL' ? undefined : tab, q: q === '' ? undefined : q, category: category === '' ? undefined : category }), [tab, q, category]);
+  const query = useMemo(() => ({ state: tab === 'ALL' ? undefined : tab, q: q === '' ? undefined : q, categoryId: category === '' ? undefined : category }), [tab, q, category]);
   const list = useVendorList<CatalogueRow>('getVendorCatalogueItems', query);
 
   return (
@@ -73,9 +73,9 @@ export function CataloguePage() {
                 value={tab}
                 onChange={setTab}
                 options={[
-                  { value: 'WAITING', label: 'Waiting' },
                   { value: 'NEW', label: 'New' },
                   { value: 'CHANGED', label: 'Changed' },
+                  { value: 'WAITING', label: 'Correction open' },
                   { value: 'VERIFIED', label: 'Verified' },
                   { value: 'WAIVED', label: 'Waived' },
                   { value: 'ALL', label: 'All' },
@@ -88,7 +88,7 @@ export function CataloguePage() {
                 disabled={list.pending}
                 options={[{ value: '', label: 'All categories' }, ...(categories.data ?? []).map((c) => ({ value: c.code, label: c.label }))]}
               />
-              <SearchBox value={text} onChange={setText} label="Search items" placeholder="Item or pack" disabled={list.pending} />
+              <SearchBox value={text} onChange={setText} label="Search items" placeholder="Item or brand" disabled={list.pending} />
             </>
           }
           empty={<EmptyState compact title="No items here" text="Change the state, category or search." />}
