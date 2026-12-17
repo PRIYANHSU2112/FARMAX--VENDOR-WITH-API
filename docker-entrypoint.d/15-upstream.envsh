@@ -1,0 +1,12 @@
+#!/bin/sh
+# Splits API_UPSTREAM (https://api.example.com[:port]) for the nginx upstream block. Runs before
+# 20-envsubst-on-templates.sh; .envsh files are sourced, so the variables stay set.
+API_UPSTREAM_SCHEME="${API_UPSTREAM%%://*}"
+API_UPSTREAM_HOST="${API_UPSTREAM#*://}"
+API_UPSTREAM_HOST="${API_UPSTREAM_HOST%%/*}"
+case "$API_UPSTREAM_HOST" in
+  *:*) API_UPSTREAM_ADDR="$API_UPSTREAM_HOST" ;;
+  *) if [ "$API_UPSTREAM_SCHEME" = "https" ]; then API_UPSTREAM_ADDR="$API_UPSTREAM_HOST:443"; else API_UPSTREAM_ADDR="$API_UPSTREAM_HOST:80"; fi ;;
+esac
+API_UPSTREAM_NAME="${API_UPSTREAM_HOST%%:*}"
+export API_UPSTREAM_SCHEME API_UPSTREAM_HOST API_UPSTREAM_NAME API_UPSTREAM_ADDR

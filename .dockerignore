@@ -1,12 +1,9 @@
-.git
-.gitignore
 node_modules
 dist
 dist-demo
+.git
 .env
 .env.*
-*.local
-.vscode
-.idea
-coverage
-npm-debug.log*
+!.env.example
+scripts
+*.log

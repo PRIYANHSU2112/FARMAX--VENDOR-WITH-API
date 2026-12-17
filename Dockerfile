@@ -1,32 +1,25 @@
 # syntax=docker/dockerfile:1
-
-FROM node:22-alpine AS builder
+FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 
-# Install dependencies cleanly from lockfile
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Copy source and build static bundle
-COPY . .
+COPY index.html tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts ./
+COPY public ./public
+COPY src ./src
 
-# Set VITE_DEMO=true in Dokploy build arguments to build with sample demo data
-ARG VITE_DEMO=false
-ENV VITE_DEMO=${VITE_DEMO}
-
+# Keep API_BASE empty so Nginx proxies /v1 on the same origin (required for HttpOnly cookies).
 RUN npm run build
+# Smallest gzip of every file, made once instead of on every request (nginx: gzip_static).
+RUN find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.html' \) -size +1k -exec gzip -9 -k {} \;
 
 FROM nginx:1.27-alpine AS runner
+# Target backend API Gateway origin (must NOT end with a trailing slash).
+ENV API_UPSTREAM=https://api.farmx.medimarg.in
 
-# Remove default nginx config and install SPA + runtime /v1 proxy generator
-RUN rm -f /etc/nginx/conf.d/default.conf
-
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --chmod=755 docker-entrypoint.d/15-upstream.envsh /docker-entrypoint.d/15-upstream.envsh
 COPY --from=builder /app/dist /usr/share/nginx/html
-COPY docker/40-api-proxy.sh /docker-entrypoint.d/40-api-proxy.sh
-RUN sed -i 's/\r$//' /docker-entrypoint.d/40-api-proxy.sh && \
-    chmod +x /docker-entrypoint.d/40-api-proxy.sh
 
 EXPOSE 80
-
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1

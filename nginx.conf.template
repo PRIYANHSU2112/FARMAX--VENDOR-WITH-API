@@ -1,0 +1,70 @@
+map $http_x_forwarded_proto $forwarded_proto {
+  default $http_x_forwarded_proto;
+  ""      $scheme;
+}
+
+# One pool of open connections to the API: no new TLS handshake per request.
+# API_UPSTREAM_SCHEME / _HOST / _NAME / _ADDR are made from API_UPSTREAM by docker-entrypoint.d/15-upstream.envsh.
+upstream api {
+  server ${API_UPSTREAM_ADDR};
+  keepalive 32;
+  keepalive_timeout 60s;
+}
+
+server {
+  listen 80;
+  server_name _;
+
+  root /usr/share/nginx/html;
+  index index.html;
+
+  client_max_body_size 50m;
+
+  # Files that the build has compressed already (.gz next to them) are sent as they are.
+  gzip_static on;
+  gzip on;
+  gzip_vary on;
+  gzip_proxied any;
+  gzip_comp_level 5;
+  gzip_min_length 1024;
+  gzip_types text/plain text/css text/csv text/javascript application/javascript application/json image/svg+xml;
+
+  # Proxy backend API calls on the same origin (required for SameSite=Strict HttpOnly cookie).
+  # API_UPSTREAM must not have a trailing slash (e.g. https://api.farmx.medimarg.in).
+  location /v1/ {
+    proxy_pass ${API_UPSTREAM_SCHEME}://api;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_ssl_server_name on;
+    proxy_ssl_name ${API_UPSTREAM_NAME};
+    proxy_ssl_session_reuse on;
+    proxy_set_header Host ${API_UPSTREAM_HOST};
+    # The gateway may compress for other clients; here nginx does it once.
+    proxy_set_header Accept-Encoding "";
+    proxy_set_header Origin $http_origin;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
+    proxy_connect_timeout 10s;
+    proxy_read_timeout 60s;
+    proxy_send_timeout 60s;
+  }
+
+  location /assets/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
+  }
+
+  location ~* ^/(favicon|logo|icons?|farmx-mascot)[^/]*\.(svg|png|webp|ico)$ {
+    add_header Cache-Control "public, max-age=86400";
+    try_files $uri =404;
+  }
+
+  location = /index.html {
+    add_header Cache-Control "no-cache, no-store, must-revalidate";
+  }
+
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+}
