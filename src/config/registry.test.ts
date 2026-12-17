@@ -28,7 +28,8 @@ describe('API registry = API List rows #1–204', () => {
 
   // D-79 P11 gate: the portal ships on the real backend only (sample data answers nothing a screen calls).
   it('every endpoint a web screen calls is live (no pending ui op)', () => {
-    expect(ops.filter((o) => o.scope === 'ui' && o.live === null).map((o) => `#${String(o.n)} ${o.method} ${o.path}`)).toEqual([]);
+    // `: boolean` stops TS inferring a type guard that narrows to never (the typed registry already has none).
+    expect(ops.filter((o): boolean => o.scope === 'ui' && o.live === null).map((o) => `#${String(o.n)} ${o.method} ${o.path}`)).toEqual([]);
   });
 });
 
