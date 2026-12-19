@@ -1,0 +1,475 @@
+{
+  "C-01": {
+    "route": "/sign-in",
+    "headings": []
+  },
+  "C-02": {
+    "route": "/forgot-password",
+    "headings": []
+  },
+  "V-01a": {
+    "route": "/apply",
+    "headings": []
+  },
+  "V-01b": {
+    "route": "/apply/documents?draft=APP1",
+    "headings": []
+  },
+  "V-02a": {
+    "route": "/apply/status",
+    "headings": []
+  },
+  "V-02a--tracker": {
+    "route": "/apply/status?t=guide",
+    "headings": [],
+    "caption": "The tracker after you open the emailed link and type the code."
+  },
+  "V-02b": {
+    "route": "/sign-in",
+    "headings": []
+  },
+  "V-02b--password": {
+    "route": "/first-sign-in",
+    "headings": [],
+    "caption": "Step 2: your own password replaces the temporary one."
+  },
+  "V-02b--guide": {
+    "route": "/first-sign-in",
+    "headings": [],
+    "caption": "Step 3: read and accept the Listing Guide."
+  },
+  "C-03": {
+    "route": "/",
+    "headings": []
+  },
+  "C-03--search": {
+    "route": "/",
+    "headings": []
+  },
+  "C-03--notifications": {
+    "route": "/",
+    "headings": []
+  },
+  "V-03": {
+    "route": "/",
+    "headings": [
+      "Consignment position",
+      "Settlements",
+      "Book Ad Slot",
+      "Liquidation",
+      "Leads",
+      "Off-take vs last year",
+      "Licences",
+      "Live stock by node",
+      "Expiry traffic light"
+    ]
+  },
+  "V-04a": {
+    "route": "/agreements?id=A2",
+    "headings": [
+      "Your agreements",
+      "Distribution agreement 2027",
+      "Accept",
+      "Copy"
+    ]
+  },
+  "V-04b": {
+    "route": "/product-info?upload=UP1",
+    "headings": [
+      "Template and Listing Guide",
+      "File upload",
+      "Upload history",
+      "Rows of harvest-line-products-dec.xlsx"
+    ]
+  },
+  "V-05": {
+    "route": "/catalogue",
+    "headings": [
+      "Items"
+    ]
+  },
+  "V-06a": {
+    "route": "/purchasing",
+    "headings": [
+      "Quotations"
+    ]
+  },
+  "V-06b": {
+    "route": "/purchasing/po/PO1",
+    "headings": [
+      "Order",
+      "Papers",
+      "Dispatch",
+      "Dispatches",
+      "Three-way match"
+    ]
+  },
+  "V-07a": {
+    "route": "/consignments",
+    "headings": [
+      "Position of all consignments",
+      "By consignment"
+    ]
+  },
+  "V-07b": {
+    "route": "/consignments/C2",
+    "headings": [
+      "Lines by batch and expiry",
+      "Receipt acknowledgement",
+      "Damaged units"
+    ]
+  },
+  "V-08": {
+    "route": "/inventory",
+    "headings": [
+      "Nodes",
+      "Bin map",
+      "Bin",
+      "Stock by batch"
+    ]
+  },
+  "V-12a": {
+    "route": "/damaged-goods?incident=DM1",
+    "headings": [
+      "Incidents",
+      "Evidence · DMG-2612-0012",
+      "Your choice"
+    ]
+  },
+  "V-09a": {
+    "route": "/settlements",
+    "headings": [
+      "Money position",
+      "Payout runs",
+      "Tax invoices"
+    ]
+  },
+  "V-09b": {
+    "route": "/settlements/statement",
+    "headings": [
+      "Statement",
+      "Sales by product",
+      "Deductions",
+      "Downloads"
+    ]
+  },
+  "V-10a": {
+    "route": "/expiry",
+    "headings": [
+      "Value at risk by tier",
+      "Your discount ladder",
+      "Batches"
+    ]
+  },
+  "V-10b": {
+    "route": "/expiry/unsold",
+    "headings": [
+      "Unsold lots"
+    ]
+  },
+  "V-11": {
+    "route": "/demand",
+    "headings": [
+      "Your SKUs",
+      "Forecast · Broiler Starter Crumble",
+      "Off-take by territory",
+      "Seasonal index",
+      "Replenishment suggestions"
+    ]
+  },
+  "V-22": {
+    "route": "/liquidation",
+    "headings": [
+      "Flagged batches",
+      "Discount ladder",
+      "Moving tier this week"
+    ]
+  },
+  "V-23a": {
+    "route": "/liquidation/flash-sale",
+    "headings": [
+      "New flash sale",
+      "Per unit",
+      "Programmes"
+    ]
+  },
+  "V-23b": {
+    "route": "/liquidation/flash-sale/proposal",
+    "headings": [
+      "Proposal",
+      "Summary"
+    ]
+  },
+  "V-24a": {
+    "route": "/liquidation/combo",
+    "headings": [
+      "Pairings",
+      "Composer",
+      "What farmers see"
+    ]
+  },
+  "V-24b": {
+    "route": "/liquidation/bxgy?batch=B1",
+    "headings": [
+      "New offer"
+    ]
+  },
+  "V-25a": {
+    "route": "/liquidation/territory-event",
+    "headings": [
+      "Districts",
+      "Stock in the event",
+      "Request"
+    ]
+  },
+  "V-25b": {
+    "route": "/liquidation/year-end",
+    "headings": [
+      "Periods",
+      "SKUs · March 2027"
+    ]
+  },
+  "V-26a": {
+    "route": "/liquidation/day-180?lot=LOT-0412",
+    "headings": [
+      "Lots",
+      "Options · LOT-0412",
+      "Decision"
+    ]
+  },
+  "V-26b": {
+    "route": "/liquidation/report",
+    "headings": [
+      "Headlines",
+      "Value cleared per tool",
+      "Fees"
+    ]
+  },
+  "V-15": {
+    "route": "/ads/book?booking=BKD",
+    "headings": [
+      "1 · What is the ad for?",
+      "2 · Which product and pack?",
+      "3 · Who should see it?",
+      "Reach"
+    ]
+  },
+  "V-16": {
+    "route": "/ads/book/placement?booking=BKD",
+    "headings": [
+      "Placement",
+      "Days · Home hero banner",
+      "Fare",
+      "Your selection"
+    ]
+  },
+  "V-17a": {
+    "route": "/ads/book/creative?booking=BKH",
+    "headings": [
+      "Creative",
+      "Preview",
+      "Where a tap goes"
+    ]
+  },
+  "V-17b": {
+    "route": "/ads/book/pay?booking=BKH",
+    "headings": [
+      "Summary",
+      "Pay"
+    ]
+  },
+  "V-18": {
+    "route": "/ads/bookings?booking=BK1",
+    "headings": [
+      "Overview",
+      "Bookings",
+      "Status · ADB-2612-0044",
+      "Cancel or change",
+      "GST invoice and credit notes"
+    ]
+  },
+  "V-19": {
+    "route": "/ads/studio",
+    "headings": [
+      "Templates",
+      "Brand kit",
+      "Your creatives"
+    ]
+  },
+  "V-20a": {
+    "route": "/ads/campaigns?campaign=CM1",
+    "headings": [
+      "Campaigns",
+      "Serving conditions · Broiler starter, December"
+    ]
+  },
+  "V-20b": {
+    "route": "/ads/wallet",
+    "headings": [
+      "Balance",
+      "Add money",
+      "Wallet ledger"
+    ]
+  },
+  "V-21": {
+    "route": "/ads/performance",
+    "headings": [
+      "Results",
+      "Impression to order",
+      "GMV vs spend by week",
+      "By mandal and production type"
+    ]
+  },
+  "V-27": {
+    "route": "/leads?lead=LD2",
+    "headings": [
+      "Lead queue",
+      "Lead · LD-2612-0208",
+      "Today's list",
+      "Daily digest"
+    ]
+  },
+  "V-28a": {
+    "route": "/leads/LD2/call",
+    "headings": [
+      "Call · LD-2612-0208",
+      "Close the call"
+    ]
+  },
+  "V-28b": {
+    "route": "/leads/LD2/order",
+    "headings": [
+      "ND Lasota Vaccine 50 kg bag",
+      "Farmer confirms"
+    ]
+  },
+  "V-29a": {
+    "route": "/leads/funnel",
+    "headings": [
+      "Leads by stage",
+      "Call outcomes",
+      "Per rep"
+    ]
+  },
+  "V-29b": {
+    "route": "/leads/availability",
+    "headings": [
+      "Week",
+      "Block dates",
+      "Lead disputes"
+    ]
+  },
+  "V-13a": {
+    "route": "/scorecard",
+    "headings": [
+      "Measures",
+      "Grade",
+      "What to fix"
+    ]
+  },
+  "V-13b": {
+    "route": "/licences",
+    "headings": [
+      "Coming up",
+      "Licences and certifications",
+      "Registry checks"
+    ]
+  },
+  "V-14a": {
+    "route": "/team",
+    "headings": [
+      "People",
+      "Access matrix"
+    ]
+  },
+  "V-14b": {
+    "route": "/reps",
+    "headings": [
+      "Week",
+      "Change availability"
+    ]
+  },
+  "V-12b": {
+    "route": "/reports",
+    "headings": [
+      "Reports",
+      "Your exports",
+      "Schedules"
+    ]
+  },
+  "V-05--item": {
+    "route": "/catalogue?item=V1",
+    "headings": [],
+    "caption": "One item opened: check each fact, then press Verify item."
+  },
+  "V-05--correction": {
+    "route": "/catalogue?item=V1",
+    "headings": [],
+    "caption": "The correction window: opened with Correct next to a field."
+  },
+  "V-04b--fix": {
+    "route": "/product-info?upload=UP1",
+    "headings": [],
+    "caption": "The fix window of one row: correct the red fields, then Save and validate."
+  },
+  "V-06a--quotation": {
+    "route": "/purchasing?quotation=Q1",
+    "headings": [],
+    "caption": "A draft quotation opened for editing."
+  },
+  "V-06a--orders": {
+    "route": "/purchasing?tab=orders",
+    "headings": [],
+    "caption": "The Purchase orders tab. Click a row to open the order."
+  },
+  "V-06a--rates": {
+    "route": "/purchasing?tab=rates",
+    "headings": [],
+    "caption": "The Rate card tab (read only)."
+  },
+  "V-08--discrepancy": {
+    "route": "/inventory",
+    "headings": [],
+    "caption": "Report a discrepancy: opens from the button at the top right."
+  },
+  "V-09a--invoice": {
+    "route": "/settlements",
+    "headings": [],
+    "caption": "The invoice form, filled with an example."
+  },
+  "V-10b--expired": {
+    "route": "/expiry/unsold?tab=expired",
+    "headings": [],
+    "caption": "The Expired tab."
+  },
+  "V-19--editor": {
+    "route": "/ads/studio?creative=CR1",
+    "headings": [],
+    "caption": "A creative opened in the editor, with its pre-checks and sizes."
+  },
+  "V-19--new": {
+    "route": "/ads/studio",
+    "headings": [],
+    "caption": "The New creative window."
+  },
+  "V-29b--dispute": {
+    "route": "/leads/availability",
+    "headings": [],
+    "caption": "The Raise a dispute window."
+  },
+  "V-12b--schedule": {
+    "route": "/reports",
+    "headings": [],
+    "caption": "The New schedule window."
+  },
+  "V-14a--invite": {
+    "route": "/team",
+    "headings": [],
+    "caption": "The Invite a colleague window."
+  },
+  "V-14b--edit": {
+    "route": "/reps",
+    "headings": [],
+    "caption": "The Availability window of one field executive."
+  }
+}

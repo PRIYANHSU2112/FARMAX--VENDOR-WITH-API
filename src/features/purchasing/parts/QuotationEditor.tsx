@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Check, Lock, Save, Send, Undo2, X, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -17,6 +18,7 @@ import { formatInrShort, formatMoney, formatNumber, toNumber } from '@/lib/forma
 
 import type { QuotationDetail, QuotationLine } from '../types';
 import { QUOTATION } from './labels';
+import { activeQuotationLines, patchQuotationDraft, type QuotationDraft } from './quotationDraft';
 
 const SCREEN = 'V-06a';
 
@@ -24,26 +26,33 @@ const kept = (l: QuotationLine) => l.state === 'ACCEPTED' || l.state === 'AMENDE
 
 /** Lines of one quotation: accept, amend or remove each, then save (API #61), submit (API #62) or withdraw. */
 export function QuotationEditor({ detail, onChanged }: { detail: ReadState<QuotationDetail>; onChanged: () => void }) {
+  const queryClient = useQueryClient();
   const save = useVendorAction<QuotationDetail>('patchVendorQuotationsById');
-  const submit = useVendorAction('postVendorQuotationsByIdSubmit');
-  const [lines, setLines] = useState<QuotationLine[] | null>(null);
+  const submit = useVendorAction<QuotationDetail>('postVendorQuotationsByIdSubmit');
+  const [draft, setDraft] = useState<QuotationDraft | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const [reason, setReason] = useState('');
   const [withdrawBusy, setWithdrawBusy] = useState(false);
   const d = detail.data;
-  // Edited here once loaded; after a save the next server copy is loaded again.
-  if (d !== undefined && lines === null) setLines(d.lines);
   const editable = d?.status === 'DRAFT' || d?.status === 'RETURNED';
-  const rows = lines ?? [];
+  const rows = activeQuotationLines(d, draft);
   const dirty = d !== undefined && JSON.stringify(rows) !== JSON.stringify(d.lines);
   const total = rows.filter(kept).reduce((t, l) => t + l.quantity * toNumber(l.rate), 0);
   const undecided = rows.filter((l) => l.state === 'SUGGESTED').length;
   const canWithdraw = d?.status === 'DRAFT' || d?.status === 'SUBMITTED' || d?.status === 'RETURNED';
-  const patch = (id: string, change: Partial<QuotationLine>) =>
-    setLines((ls) => (ls ?? []).map((l) => (l.lineId === id ? { ...l, ...change } : l)));
+  const patch = (id: string, change: Partial<QuotationLine>) => {
+    if (d === undefined) return;
+    setDraft((cur) => patchQuotationDraft(d, cur, id, change));
+  };
   const fail = (e: unknown) => toast.error(errorMessage(e));
-  const done = (message: string) => {
-    setLines(null);
+  const done = (message: string, updated?: QuotationDetail) => {
+    if (updated !== undefined && 'lines' in updated && Array.isArray(updated.lines) && d !== undefined) {
+      queryClient.setQueriesData<QuotationDetail>(
+        { queryKey: ['getVendorQuotationsById', { id: d.quotationId }] },
+        updated,
+      );
+    }
+    setDraft(null);
     setWithdrawing(false);
     toast.success(message);
     onChanged();
@@ -193,9 +202,9 @@ export function QuotationEditor({ detail, onChanged }: { detail: ReadState<Quota
                           expectedVersion: q.version,
                         },
                       })
-                      .then(() => {
+                      .then((saved) => {
                         save.reset();
-                        done('Saved');
+                        done('Saved', saved);
                       })
                       .catch(fail)
                   }
@@ -209,9 +218,9 @@ export function QuotationEditor({ detail, onChanged }: { detail: ReadState<Quota
                   onClick={() =>
                     void submit
                       .run({ params: { id: q.quotationId } })
-                      .then(() => {
+                      .then((submitted) => {
                         submit.reset();
-                        done('Submitted to FarmX');
+                        done('Submitted to FarmX', submitted);
                       })
                       .catch(fail)
                   }
