@@ -33,3 +33,19 @@ export const patchQuotationDraft = (
     lines: base.map((l) => (l.lineId === lineId ? { ...l, ...change } : l)),
   };
 };
+
+export const isKept = (l: Pick<QuotationLine, 'state'>): boolean => l.state === 'ACCEPTED' || l.state === 'AMENDED';
+
+/**
+ * Quantity 0 means "not offered": the server keeps a line only from 1 unit up, so a kept line at 0 is
+ * saved as removed. Submitting also drops the rate-card lines the vendor never filled in.
+ */
+export const linesToSend = (rows: readonly QuotationLine[], submitting: boolean): QuotationLine[] =>
+  rows.map((l) => (l.quantity < 1 && (isKept(l) || (submitting && l.state === 'SUGGESTED')) ? { ...l, state: 'REMOVED' } : l));
+
+/** Why the quotation cannot be submitted yet; null = it can. */
+export const submitBlocker = (rows: readonly QuotationLine[]): string | null => {
+  const undecided = rows.filter((l) => l.state === 'SUGGESTED' && l.quantity > 0).length;
+  if (undecided > 0) return `${String(undecided)} line(s) still to decide`;
+  return rows.some((l) => isKept(l) && l.quantity > 0) ? null : 'Type a quantity for at least one item';
+};

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { QuotationLine } from '../types';
-import { activeQuotationLines, patchQuotationDraft } from './quotationDraft';
+import { activeQuotationLines, linesToSend, patchQuotationDraft, submitBlocker } from './quotationDraft';
 
 const line = (lineId: string, quantity: number, state: QuotationLine['state'] = 'AMENDED'): QuotationLine => ({
   lineId,
@@ -37,5 +37,27 @@ describe('quotation draft state sync', () => {
     const q2 = { quotationId: 'q-2', version: 1, lines: [line('1', 25)] };
     const draft = patchQuotationDraft(q1, null, '1', { quantity: 99 });
     expect(activeQuotationLines(q2, draft)).toEqual(q2.lines);
+  });
+});
+
+describe('submitting a quotation', () => {
+  const states = (rows: QuotationLine[]) => rows.map((l) => l.state);
+
+  it('opens Submit with one filled line; rate-card lines left at 0 are dropped only on submit', () => {
+    const rows = [line('1', 110, 'ACCEPTED'), line('2', 0, 'SUGGESTED'), line('3', 0, 'SUGGESTED')];
+    expect(submitBlocker(rows)).toBeNull();
+    expect(states(linesToSend(rows, true))).toEqual(['ACCEPTED', 'REMOVED', 'REMOVED']);
+    expect(states(linesToSend(rows, false))).toEqual(['ACCEPTED', 'SUGGESTED', 'SUGGESTED']);
+  });
+
+  it('never sends a kept line with quantity 0 (the server refuses it)', () => {
+    const rows = [line('1', 5), line('2', 0, 'AMENDED'), line('3', 0, 'ACCEPTED')];
+    expect(states(linesToSend(rows, false))).toEqual(['AMENDED', 'REMOVED', 'REMOVED']);
+  });
+
+  it('stays closed with nothing filled in, or a suggested quantity not decided yet', () => {
+    expect(submitBlocker([line('1', 0, 'SUGGESTED'), line('2', 0)])).toBe('Type a quantity for at least one item');
+    expect(submitBlocker([line('1', 5, 'REMOVED')])).toBe('Type a quantity for at least one item');
+    expect(submitBlocker([line('1', 5), line('2', 40, 'SUGGESTED')])).toBe('1 line(s) still to decide');
   });
 });

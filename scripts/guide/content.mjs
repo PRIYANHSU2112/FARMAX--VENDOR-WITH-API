@@ -351,8 +351,8 @@ export const TEXT = {
       'Send a quotation': [
         'Open the **Rate card** tab to see your agreed rates. They come from your agreement and cannot be changed here.',
         'On **Quotations**, click **New quotation**. It opens with one line for each item on your rate card.',
-        'For each line click ✓ to accept or ✕ to remove it. Change **Quantity**, **Sale or return** and **Ladder** where needed.',
-        'Click **Save** to keep a draft, or **Submit** to send it. Every suggested line must be accepted, changed or removed first.',
+        'Type a **Quantity** for each item you want to offer, and set **Sale or return** and **Ladder** where needed. Items left at 0 are not sent; ✕ removes an item.',
+        'Click **Save** to keep a draft, or **Submit** to send it. Submit also saves your last changes.',
         '**Withdraw this quotation** takes it back; it asks for a reason.',
       ],
       'After you submit': [

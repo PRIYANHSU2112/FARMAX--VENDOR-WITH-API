@@ -18,13 +18,11 @@ import { formatInrShort, formatMoney, formatNumber, toNumber } from '@/lib/forma
 
 import type { QuotationDetail, QuotationLine } from '../types';
 import { QUOTATION } from './labels';
-import { activeQuotationLines, patchQuotationDraft, type QuotationDraft } from './quotationDraft';
+import { activeQuotationLines, isKept, linesToSend, patchQuotationDraft, submitBlocker, type QuotationDraft } from './quotationDraft';
 
 const SCREEN = 'V-06a';
 
-const kept = (l: QuotationLine) => l.state === 'ACCEPTED' || l.state === 'AMENDED';
-
-/** Lines of one quotation: accept, amend or remove each, then save (API #61), submit (API #62) or withdraw. */
+/** Lines of one quotation: fill in, accept or remove, then save (API #61), submit (saves first, API #62) or withdraw. */
 export function QuotationEditor({ detail, onChanged }: { detail: ReadState<QuotationDetail>; onChanged: () => void }) {
   const queryClient = useQueryClient();
   const save = useVendorAction<QuotationDetail>('patchVendorQuotationsById');
@@ -37,15 +35,16 @@ export function QuotationEditor({ detail, onChanged }: { detail: ReadState<Quota
   const editable = d?.status === 'DRAFT' || d?.status === 'RETURNED';
   const rows = activeQuotationLines(d, draft);
   const dirty = d !== undefined && JSON.stringify(rows) !== JSON.stringify(d.lines);
-  const total = rows.filter(kept).reduce((t, l) => t + l.quantity * toNumber(l.rate), 0);
-  const undecided = rows.filter((l) => l.state === 'SUGGESTED').length;
+  const total = rows.filter(isKept).reduce((t, l) => t + l.quantity * toNumber(l.rate), 0);
+  const blocker = submitBlocker(rows);
+  const empty = rows.filter((l) => l.state !== 'REMOVED' && l.quantity < 1).length;
   const canWithdraw = d?.status === 'DRAFT' || d?.status === 'SUBMITTED' || d?.status === 'RETURNED';
   const patch = (id: string, change: Partial<QuotationLine>) => {
     if (d === undefined) return;
     setDraft((cur) => patchQuotationDraft(d, cur, id, change));
   };
   const fail = (e: unknown) => toast.error(errorMessage(e));
-  const done = (message: string, updated?: QuotationDetail) => {
+  const store = (updated?: QuotationDetail) => {
     if (updated !== undefined && 'lines' in updated && Array.isArray(updated.lines) && d !== undefined) {
       queryClient.setQueriesData<QuotationDetail>(
         { queryKey: ['getVendorQuotationsById', { id: d.quotationId }] },
@@ -53,9 +52,38 @@ export function QuotationEditor({ detail, onChanged }: { detail: ReadState<Quota
       );
     }
     setDraft(null);
+  };
+  const done = (message: string, updated?: QuotationDetail) => {
+    store(updated);
     setWithdrawing(false);
     toast.success(message);
     onChanged();
+  };
+  const saveLines = async (q: QuotationDetail, lines: QuotationLine[]) => {
+    const saved = await save.run({
+      params: { id: q.quotationId },
+      body: {
+        // A suggested line stays undecided: only the vendor's own decisions are sent.
+        lines: lines.map(({ lineId, quantity, saleOrReturn, ladder, state }) => ({ lineId, quantity, saleOrReturn, ladder, ...(state === 'SUGGESTED' ? {} : { state }) })),
+        expectedVersion: q.version,
+      },
+    });
+    save.reset();
+    return saved;
+  };
+  /** Sends what is on the screen: unsaved changes and lines left at 0 are saved first. */
+  const send = async (q: QuotationDetail) => {
+    const lines = linesToSend(rows, true);
+    const changed = JSON.stringify(lines) !== JSON.stringify(q.lines);
+    if (changed) store(await saveLines(q, lines));
+    try {
+      const submitted = await submit.run({ params: { id: q.quotationId } });
+      submit.reset();
+      done('Submitted to FarmX', submitted);
+    } catch (e) {
+      if (changed) onChanged();
+      throw e;
+    }
   };
 
   const columns: Column<QuotationLine>[] = [
@@ -152,7 +180,7 @@ export function QuotationEditor({ detail, onChanged }: { detail: ReadState<Quota
           </Button>
         ) : (
           <span className="inline-flex gap-1">
-            {l.state !== 'ACCEPTED' && (
+            {l.state !== 'ACCEPTED' && l.quantity > 0 && (
               <Button size="icon-sm" variant="ghost" aria-label={`Accept ${l.item}`} onClick={() => patch(l.lineId, { state: 'ACCEPTED' })}>
                 <Check />
               </Button>
@@ -182,7 +210,8 @@ export function QuotationEditor({ detail, onChanged }: { detail: ReadState<Quota
           <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-5">
             <p className="text-sm">
               Total <span className="num font-bold">{formatInrShort(total)}</span>
-              {editable && undecided > 0 && <span className="ml-2 text-xs text-warning">{`${String(undecided)} line(s) still to decide`}</span>}
+              {editable && blocker !== null && <span className="ml-2 text-xs text-warning">{blocker}</span>}
+              {editable && blocker === null && empty > 0 && <span className="ml-2 text-xs text-muted-foreground">{`${String(empty)} item(s) with quantity 0 will not be sent`}</span>}
               {q.poRequestNo !== null && <span className="ml-2 text-xs text-muted-foreground">{`PO ${q.poRequestNo}`}</span>}
               {q.poPending && <span className="ml-2 text-xs text-muted-foreground">PO being raised</span>}
             </p>
@@ -191,21 +220,10 @@ export function QuotationEditor({ detail, onChanged }: { detail: ReadState<Quota
                 <ActionButton
                   action={save}
                   variant="outline"
-                  disabled={!dirty}
+                  disabled={!dirty || submit.busy}
                   onClick={() =>
-                    void save
-                      .run({
-                        params: { id: q.quotationId },
-                        body: {
-                          // A suggested line stays undecided: only the vendor's own decisions are sent.
-                          lines: rows.map(({ lineId, quantity, saleOrReturn, ladder, state }) => ({ lineId, quantity, saleOrReturn, ladder, ...(state === 'SUGGESTED' ? {} : { state }) })),
-                          expectedVersion: q.version,
-                        },
-                      })
-                      .then((saved) => {
-                        save.reset();
-                        done('Saved', saved);
-                      })
+                    void saveLines(q, linesToSend(rows, false))
+                      .then((saved) => done('Saved', saved))
                       .catch(fail)
                   }
                 >
@@ -213,17 +231,8 @@ export function QuotationEditor({ detail, onChanged }: { detail: ReadState<Quota
                 </ActionButton>
                 <ActionButton
                   action={submit}
-                  disabled={dirty || undecided > 0 || !rows.some(kept)}
-                  title={dirty ? 'Save the changes first' : undecided > 0 ? 'Accept, change or remove every suggested line first' : undefined}
-                  onClick={() =>
-                    void submit
-                      .run({ params: { id: q.quotationId } })
-                      .then((submitted) => {
-                        submit.reset();
-                        done('Submitted to FarmX', submitted);
-                      })
-                      .catch(fail)
-                  }
+                  disabled={blocker !== null || save.busy}
+                  onClick={() => void send(q).catch(fail)}
                 >
                   <Send /> Submit
                 </ActionButton>
