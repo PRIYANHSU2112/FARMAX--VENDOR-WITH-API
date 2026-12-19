@@ -1,7 +1,6 @@
 /**
- * Hand-written text of the Vendor Portal guide. The parts of each screen (numbered boxes) come from
- * src/config/screens.ts and the screenshots; this file adds purpose, how-to steps and the FarmX pages
- * on the other side. Text uses **bold**.
+ * Hand-written text of the Vendor Portal guide: what each screen is for, its numbered parts, how-to
+ * steps and the FarmX pages on the other side. Button names are the ones on the screen. **bold**.
  */
 
 /** Sidebar order (src/config/navigation.ts) with the screens each item opens, tabs included. */
@@ -15,7 +14,7 @@ export const CHAPTERS = [
   { group: 'Main menu', label: 'Expiry', screens: ['V-10a', 'V-10b'] },
   { group: 'Main menu', label: 'Demand', screens: ['V-11'] },
   { group: 'Grow', label: 'Book Ad Slot', screens: ['V-15', 'V-16', 'V-17a', 'V-17b'] },
-  { group: 'Grow', label: 'Creative Studio and Ads views', screens: ['V-19', 'V-18', 'V-20a', 'V-20b', 'V-21'] },
+  { group: 'Grow', label: 'Creative Studio', screens: ['V-19', 'V-18', 'V-20a', 'V-20b', 'V-21'] },
   { group: 'Grow', label: 'Liquidation', screens: ['V-22', 'V-23a', 'V-23b', 'V-24a', 'V-24b', 'V-25a', 'V-25b', 'V-26a', 'V-26b'] },
   { group: 'Grow', label: 'Leads', screens: ['V-27', 'V-28a', 'V-28b', 'V-29a', 'V-29b'] },
   { group: 'Account', label: 'Reports', screens: ['V-12b'] },
@@ -30,19 +29,19 @@ export const CHAPTERS = [
 
 /** How to reach a nested screen (tab, button or row) from its sidebar item. */
 export const REACH = {
-  'V-06b': 'On **Purchase orders**, click a PO number in the **Purchase orders** list.',
-  'V-07b': 'On **Consignments**, click a consignment in the list.',
-  'V-09b': 'On **Settlements**, click **Statement** (top right).',
-  'V-10b': 'On **Expiry**, click the **Six-month unsold** tab. The **Expired** tab is on the same page.',
-  'V-16': 'Step 2 of the booking wizard: click **Continue** on step 1.',
-  'V-17a': 'Step 3 of the booking wizard.',
-  'V-17b': 'Step 4 (last) of the booking wizard.',
-  'V-18': 'Under **Creative Studio**, click the **Bookings** tab.',
-  'V-20a': 'Under **Creative Studio**, click the **Campaigns** tab.',
-  'V-20b': 'Click the **Wallet** tab, or the wallet chip in the top bar.',
-  'V-21': 'Under **Creative Studio**, click the **Performance** tab.',
+  'V-06b': 'On **Purchase orders**, open the **Purchase orders** tab (top right) and click a row.',
+  'V-07b': 'On **Consignments**, click a row in the list.',
+  'V-09b': 'On **Settlements**, click **Monthly statement** (top right).',
+  'V-10b': 'On **Expiry**, click the **Six-month unsold** tab. The **Expired** tab is next to it.',
+  'V-16': 'Step 2 of the booking: **Placement and dates** at the end of step 1.',
+  'V-17a': 'Step 3 of the booking: **Creative and destination** at the end of step 2.',
+  'V-17b': 'Step 4 of the booking: **Hold seats for 15 minutes and pay** at the end of step 3.',
+  'V-18': 'Sidebar › Grow › **Creative Studio**, then the **Bookings** tab.',
+  'V-20a': 'Sidebar › Grow › **Creative Studio**, then the **Campaigns** tab.',
+  'V-20b': 'The **Wallet** tab in Creative Studio, or the **Ad wallet** button in the top bar.',
+  'V-21': 'Sidebar › Grow › **Creative Studio**, then the **Performance** tab.',
   'V-23a': 'On **Liquidation**, click the **Flash sale** tab.',
-  'V-23b': 'Opens from **Flash sale** when the discount is outside the agreed band.',
+  'V-23b': 'On **Flash sale**, set a discount outside the agreed band and click **Continue as a proposal**.',
   'V-24a': 'On **Liquidation**, click the **Combo** tab.',
   'V-24b': 'On **Liquidation**, click the **Buy X get Y** tab.',
   'V-25a': 'On **Liquidation**, click the **Territory event** tab.',
@@ -50,750 +49,780 @@ export const REACH = {
   'V-26a': 'On **Liquidation**, click the **Day 180** tab.',
   'V-26b': 'On **Liquidation**, click the **Report** tab.',
   'V-28a': 'On **Leads**, open a lead and click **Call**.',
-  'V-28b': 'On **Leads**, open a lead and click **Assisted order** (after a call).',
+  'V-28b': 'On **Leads**, open a lead and click **Assisted order**.',
   'V-29a': 'On **Leads**, click the **Funnel** tab.',
   'V-29b': 'On **Leads**, click the **Availability & disputes** tab.',
 };
 
-/**
- * Per screen: purpose, steps (title → steps), links (FarmX page → what FarmX staff do there),
- * tips and warnings. Admin panel paths are written as Sidebar group › item › tab.
- */
+/** What each red numbered box of the main picture shows, in order (build.mjs checks the count). */
+export const PARTS = {
+  'V-03': [
+    'Value, share and units of your goods in four states: sold & settled, sold but not settled, unsold in date, unsold flagged. Click a colour to open Consignments with only that state.',
+    'Settled today, what is in today\'s payout run, deductions, and the next payout with its date and the last digits of the bank account.',
+    'Ad wallet balance, live bookings and the next good dates for the home banner. **Book a slot** starts an ad booking.',
+    'Batches at risk, the days left and the tool FarmX suggests. Open **Liquidation** in the sidebar to act on them.',
+    'New leads with score and the time left to acknowledge (2 working hours). Red = the time is over.',
+    'Units sold per month, this year against last year.',
+    'Licences that expire soon, with the days left.',
+    'Units and value in each FarmX warehouse, and how full it is.',
+    'Value of your stock by time left to expiry, and the loss expected if nothing changes.',
+  ],
+  'V-05': ['One row per item and pack. **Tabs**: New, Changed, Correction open, Verified, Waived, All. You can also pick a category or search by item or brand. Click a row to open the item.'],
+  'V-06a': ['Each quotation: where it came from (by hand, or from a forecast), lines, value, status and the purchase request it became. Filter by status. Click a row to open it below.'],
+  'V-06b': [
+    'Warehouse, cold-chain need, FarmX approver and the next step. Per item: ordered, sent, accepted, rate, GST and amount.',
+    'The papers of this order: proforma invoice, delivery challan, e-way bill, goods-on-approval note. Each has a status and an **Upload** or **Replace** button.',
+    'The dispatch form. It stays locked until FarmX has approved the PO and every needed paper is uploaded.',
+    'Every truck you sent: vehicle, units, value, arrival time and status (Sending to warehouse, With the warehouse, Refused).',
+    'PO against goods received (GRN) against your invoice, line by line, with the allowed tolerance and the result.',
+  ],
+  'V-07a': [
+    'All your open goods in four states. Click a colour or a name to filter the list below.',
+    'One row per goods receipt (GRN): warehouse, date, value, a bar of the four states and flags such as New, Damaged, Near expiry or Day 150. Switch **Open / Closed**, search, or change the dates.',
+  ],
+  'V-07b': [
+    'Each batch of this receipt with its expiry: received, settled, not settled, unsold and value.',
+    'Units received, damaged and short, as counted by the warehouse. **Download GRN** shows when the file is ready.',
+    'Shows only when units arrived damaged: your two choices and their cost.',
+  ],
+  'V-08': [
+    'Units and value per FarmX warehouse. A warning sign means that warehouse has a problem and counts may be late.',
+    'A map of the bins in one zone. Green = fresh, orange = ageing, red = near expiry, blue = quarantined, white = your empty bin, grey = not yours. Pick the zone at the top right of the box.',
+    'The bin you clicked: batches, reserved units and the latest scans.',
+    'All your batches: expiry, location, on hand, reserved, available, status. Filter by status or search. A locked row is quarantined.',
+  ],
+  'V-12a': [
+    'Damage incidents: units, who is responsible, the effect on your payout, and the status. Switch **Awaiting choice / All** or change the dates.',
+    'Details of the incident you clicked, with the warehouse note. Photos are kept by the FarmX warehouse; they are not shown here yet.',
+    'Your choice: **Return** or **Certified destruction**, each with its cost.',
+  ],
+  'V-09a': [
+    'This month: settled, pending, in transit to your bank, credit notes, deductions, and the next payout.',
+    'One row per daily run: orders, units, gross, deductions, TDS/TCS, net, bank reference (UTR) and status. Filter by status or dates. Click a row to see its history.',
+    'The form to upload a tax invoice and the list of invoices you sent, with the result of the check.',
+  ],
+  'V-09b': [
+    'From the opening to the closing balance of the month: sales, reversals, deductions and payouts.',
+    'Sales value per product in that month.',
+    'Each amount FarmX took off, with its reason and GST.',
+    'Download the statement. Credit note and GST document open when FarmX has made them.',
+  ],
+  'V-10a': [
+    'Value by time left: green, amber, red and expired, and the loss expected this quarter.',
+    'How many batches are on each discount step now.',
+    'Each batch: days left, discount step, weekly sales and the expected loss. Filter by tier or warehouse, or search.',
+  ],
+  'V-10b': ['Sale-or-return lots: age, the day-150 flag date, the day-180 return date, value and the storage charge so far. The button **Return, extend or destroy** opens the decision.'],
+  'V-11': [
+    'Your products and how sure the forecast is (High, Medium, Low). Click one to load its charts.',
+    'Past sales, the forecast and its 80% range, the accuracy and the weeks of stock left. It needs 52 weeks of sales.',
+    'Your own sales per district and month. A blank cell means fewer than 25 farms bought.',
+    'Which months sell above (over 100) or below an average month.',
+    'What FarmX suggests you send, with the reason. **Accept** makes a draft quotation; **Reject** asks for a reason.',
+  ],
+  'V-15': [
+    'Four goals: Brand awareness, Product promotion, Clearance push, Sales calls. A grey goal shows what is missing.',
+    'The product and pack to advertise (for a brand goal: the brand).',
+    'Districts and mandals, type of farm and age of the farmer. Home buyers (B2C) only where allowed.',
+    'How many farms match, and the lowest fare per day.',
+  ],
+  'V-16': [
+    'Where the ad shows in the farmer app. Each card: seats per day, picture or video, and the fare from which it starts.',
+    'The calendar with fare and seats left for each day. Click days to add or remove them. Full days cannot be picked.',
+    'The fare of each day you picked and why (season, days ahead, launch discount).',
+    'Your total with GST and the button to the next step.',
+  ],
+  'V-17a': [
+    'Your creatives that passed the checks in Creative Studio and fit this placement.',
+    'How the ad looks to the farmer, with the **Sponsored** label.',
+    'What opens when the farmer taps the ad. Grey choices say why they are not possible.',
+  ],
+  'V-17b': ['All fares, discounts, wallet bonus, GST and the total to pay.', 'Pay from your ad wallet, or by Razorpay (UPI, card, net banking).'],
+  'V-18': [
+    'Ad spend this month, number of bookings, ads live now and wallet balance.',
+    'Every booking: placement, dates, status, total and the next step. Filter by status or placement. Click a row to open it.',
+    'The history of the booking you clicked. A returned booking also shows the reason and **Resubmit**.',
+    '**Cancel booking** and **Change dates**.',
+    'The GST invoice and credit notes of this booking.',
+  ],
+  'V-19': [
+    'FarmX layouts. **Use** starts a creative from that layout.',
+    'Your logo, colours and up to 3 fonts for all your ads.',
+    'All your creatives and whether they passed the checks. Click one to open the editor.',
+  ],
+  'V-20a': [
+    'Each campaign: bookings, spend, times shown, orders and return on spend (ROAS).',
+    'The campaign you clicked, and for a paused booking the condition that is not met.',
+  ],
+  'V-20b': ['Your cash and bonus. The bonus is used before cash.', 'Pick an amount or type one, then pay by Razorpay.', 'Every top-up, bonus, booking, refund and credit, with the balance after it and the invoice.'],
+  'V-21': [
+    'Times shown, farms reached, clicks, sales-call bookings, sales (GMV), spend and ROAS.',
+    'How many farmers went from seeing the ad to ordering.',
+    'Sales from ads against ad spend, week by week.',
+    'Results per mandal and per type of farm. Groups under 25 farms are hidden for privacy.',
+  ],
+  'V-22': [
+    'Batches at risk: days to expiry, days in stock, weekly sales, tier, expected loss and the suggested tool (a link). Filter by tier or tool, or search. Expired and quarantined rows are locked.',
+    'Your automatic discount steps per category: days to expiry and discount for tiers 1, 2 and 3, with the agreed range under each box.',
+    'Batches that move to the next tier this week.',
+  ],
+  'V-23a': [
+    'The flash sale form: batch, discount slider with the agreed band, first and last day, territory.',
+    'What the farmer pays, the FarmX fee, the floor price and what you receive per unit.',
+    'All your programmes. **Pause** or **Resume** them here.',
+  ],
+  'V-23b': ['The same form for a discount outside the agreed band.', 'After sending: the approver, the discount and the status.'],
+  'V-24a': ['Pairs that FarmX suggests: a slow batch and a product that sells fast. **Use** loads a pair.', 'Units of each product, the combo price, and what you receive.', 'The card farmers will see in the app.'],
+  'V-24b': ['Batch, how many to buy, how many are free, and the most bundles per farm. On the right: what you receive per bundle.'],
+  'V-25a': ['The districts of the event. Click to add or remove one.', 'Your flagged stock there, its value at the event price, and the part you pay for.', 'First and last day, an optional banner, and **Request event**.'],
+  'V-25b': ['The next year-end periods with their state, the last day to plan and the value of flagged stock.', 'The products for the period you clicked. Type a discount for each one you want to clear.'],
+  'V-26a': ['Lots that reached 180 days, the days left to decide, and the decision.', 'Three choices for the lot you clicked, with fees and the papers that will be made.', 'Send your choice.'],
+  'V-26b': ['Units and value cleared, average discount, loss avoided and fees.', 'Value cleared per tool.', 'The fees charged. **CSV** downloads the table.'],
+  'V-27': [
+    'All leads, best score first. Filter by status (New, Acknowledged, Breaching, Escalated), field executive, product or territory, or search.',
+    'The lead you clicked: the farmer\'s question, why it has this score, consents, history, and who handles it.',
+    'Download today\'s leads as CSV or PDF.',
+    'One email each morning with the day\'s leads: switch it on or off.',
+  ],
+  'V-28a': [
+    'Shows the farmer\'s number to the assigned person and starts the timer. Below: who is told next if nobody acts.',
+    'The result of the call (7 choices) and your notes.',
+  ],
+  'V-28b': ['The price steps and the quantity. After the check: total, prescription cover, warehouse and delivery time.', 'Send a code to the farmer, type it and confirm the order.'],
+  'V-29a': ['Leads at each stage, from new to converted.', 'The share of each call result, and how many calls were voice, video or farm visits.', 'Leads, answers in time and orders per field executive.'],
+  'V-29b': ['The week of each field executive: open slots, booked calls, farm visits and blocked time.', 'Block leave for one person. The back-up gets their leads.', 'Disputes you raised and the answer of FarmX.'],
+  'V-13a': ['Seven measures with your value, the target and the last six months. Red = below target.', 'Your grade and points for the month.', 'The changes that lift your grade most, with a link to the right screen.'],
+  'V-13b': ['Licences that are expired or run out within 30, 60 or 90 days.', 'Every licence: expiry, the listings and ads that depend on it, whether you may still sell, and **Upload renewal**.', 'The monthly checks by FarmX with the GST portal, MCA and licensing offices.'],
+  'V-14a': ['Everyone with access: role, 2-step sign-in, status and last visit. Change a role, deactivate, or delete here.', 'What each role may do. It is fixed by FarmX.'],
+  'V-14b': ['The week of each field executive. Farmers can book the first three working days.', 'A reminder: use the **Availability** button next to a person to change their times.'],
+  'V-12b': ['Six reports. **XLSX** or **PDF** starts an export.', 'The files you asked for. Each download link works for 24 hours.', 'Reports that are emailed by themselves.'],
+  'V-04a': ['Every agreement with its status, dates and, for a new one, the last day to accept.', 'The full text. Risk clauses are highlighted. Below: your agreed rates and their dates.', 'Accept with a code to your mobile, or decline.', 'Download your signed copy after you accept.'],
+  'V-04b': ['The file to fill in, and the rules for filling it.', 'Send the filled file (XLSX or CSV).', 'Your earlier files with good and waiting rows. Click one to see its rows.', 'Every row of the file. **Fix** opens a row with errors.'],
+};
+
+const PROGRAMMES = 'Admin › Marketplace › Vendors › Liquidation programmes';
+
+/** Per screen: purpose, steps (title → steps), links (FarmX page → what FarmX does there), tips and warnings. */
 export const TEXT = {
   // ── Getting started ──
   'C-01': {
-    purpose:
-      'The door to the portal. Every vendor user signs in with their own email and password, then a 2-step code. There is no shared company login.',
+    purpose: 'The door to the portal. Every user signs in with their own email or mobile, a password and a 2-step code. There is no shared company login.',
     steps: {
       'Sign in': [
         'Open the portal address FarmX gave you.',
-        'Type your **Email or mobile** and **Password**, then click **Sign in**.',
-        'Enter the 6-digit code from your authenticator app. No app? Click the SMS option and type the code sent to your registered mobile.',
-        'The portal opens on your first screen. Vendor Administrators land on **Home**.',
+        'Type your **Email or mobile** and **Password** and click **Sign in**.',
+        'Type the 6-digit code from your authenticator app.',
+        'No phone app at hand? Click **Text me a code** to get it by SMS, or **Use a recovery code**.',
       ],
     },
-    tips: ['The 2-step code is required for every vendor user. Keep your phone with you when you sign in.'],
-    warns: ['Never share your password or codes, not even with FarmX staff. FarmX will never ask for them.'],
+    tips: ['The 2-step code is needed every time you sign in. Keep your phone with you.'],
+    warns: ['Never share your password or codes, not even with FarmX staff.'],
   },
   'C-02': {
     purpose: 'Get back in when you forget your password.',
     steps: {
       'Reset your password': [
         'On the sign-in page, click **Forgot password?**',
-        'Type your email and click **Send link**. For safety, the page always says "if the account exists, a link was sent".',
-        'Open the email, click the link, type a new password twice and save. The link stops working after some time; ask for a new one if it has expired.',
+        'Type your email or mobile and click **Send code**.',
+        'Type the 6-digit code and your new password twice, then click **Reset password**.',
+        'Sign in with the new password.',
       ],
     },
+    tips: ['A password has 12 to 128 characters with at least 3 of: small letter, capital letter, digit, symbol. Recent and common passwords are refused.'],
   },
   'V-02b': {
-    purpose:
-      'The first time you sign in with a temporary password (from an invite), the portal makes you set your own password, set up the 2-step code and accept the Listing Guide.',
+    purpose: 'Three steps the first time you sign in: 2-step sign-in, your own password, and the Listing Guide. None can be skipped.',
     steps: {
-      'First sign-in': [
-        'Open the invite email and click the link (or **Accept the invitation** on the sign-in page). Set your password there.',
-        'If you got a temporary password instead, sign in with it: the portal asks for a new password at once. The temporary one stops working after this.',
-        'Scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator and similar) and type the first code to confirm.',
-        'Read the **Listing Guide** and verification terms and click to acknowledge. This step cannot be skipped; the time is recorded.',
+      'If you have an invitation code': ['On the sign-in page click **Accept the invitation**. Type your email, the code from the email and a new password, then click **Accept and set password**. Now sign in.'],
+      'Finish the three steps': [
+        '**Two-factor sign-in**: scan the QR code with Google Authenticator, Microsoft Authenticator or a similar app. Type the 6-digit code and click **Verify and continue**.',
+        'Save the **recovery codes** in a safe place. They are shown only once, and each works once.',
+        '**Your own password**: type the temporary password from your welcome email and a new password twice, then **Save password and continue**. (Skipped when you already chose a password with an invitation.)',
+        '**Listing Guide**: read it, tick the box and click **Acknowledge and continue**. The date and time are stored.',
       ],
     },
   },
   'C-03': {
-    purpose:
-      'Every signed-in screen has the same frame: the sidebar on the left (A) and the top bar (B). The sidebar shows only the screens your role may open.',
+    purpose: 'Every screen has the same frame: the sidebar on the left (A) and the top bar (B). You see only what your role may open.',
     steps: {
       'Use the top bar': [
-        '**Search** (or press the **/** key): find a SKU, batch, consignment, PO, ad campaign or lead by number or name. You only ever see your own company\'s data.',
-        '**Node** switcher: choose the FarmX warehouse (node) you are looking at. A yellow banner shows when a node is degraded, with the back-up node.',
-        '**Ad wallet** chip: your ad wallet balance; click it to open the wallet.',
-        '**Bell**: notifications from FarmX (PO approved, papers checked, goods received, damage found, payout done, lead assigned, approvals). Click one to open the right screen; mark one or all as read.',
-        '**Your name** (bottom of the sidebar): your role, what you can open, and **Sign out**.',
+        '**Search** (or press the **/** key): find a product, batch, consignment, purchase order, campaign or lead. You only ever see your own company\'s data.',
+        '**All nodes**: the FarmX warehouses that hold your stock. Pick one to open Live inventory for it.',
+        '**Ad wallet**: the balance of your ad wallet. Click it to open the wallet.',
+        '**Moon / sun**: switch between the dark and the light look. The portal starts dark; the pictures here use the light look.',
+        '**Bell**: messages from FarmX, such as a PO approved, a payout on hold or a new lead. **Mark all read** clears the red number.',
       ],
     },
-    tips: ['Numbers next to sidebar items (Catalogue check, Liquidation, Leads) are open jobs waiting for you.'],
+    tips: ['Red numbers in the sidebar (Catalogue check, Liquidation, Leads) are open jobs for you.'],
   },
 
-  // ── Onboarding ──
+  // ── Becoming a vendor ──
   'V-01a': {
-    purpose:
-      'A company that wants to supply FarmX applies here. No account is needed. The form has five steps and saves a draft as you go.',
+    purpose: 'A company that wants to supply FarmX applies here. No account is needed. It takes about 10 minutes, in five steps.',
     steps: {
       'Fill the application': [
-        'Open the **Apply** page: on the sign-in page click **Apply to sell on FarmX**, or use the link from FarmX.',
-        '**Company**: company name, registered address, company email, GSTIN. If the GSTIN is already registered, the page sends you to sign in instead.',
-        '**Contact person**: full name, email, mobile.',
-        '**What will you supply?**: tick the product categories.',
-        '**Authorised signatory**: signatory name, the last 4 digits of their Aadhaar, and the one-time code sent to the mobile. Only the last 4 digits are kept.',
-        'Click **Next** after each step. **Save draft** keeps your work.',
+        'On the sign-in page click **Apply to sell on FarmX**.',
+        '**Company**: company name, registered address, company email and GSTIN, as on the GST certificate. The page tells you if the GSTIN is already registered or in review.',
+        '**Contact**: full name, email and mobile of the person FarmX writes to.',
+        '**Categories**: click everything you will supply. This decides which licences you need.',
+        '**Signatory**: name of the authorised signatory and only the **last 4 digits** of their Aadhaar. Click **Send code**, type the code from the mobile and click **Verify**.',
+        '**Documents**: click **Continue to documents** (next page of this guide).',
+        'Click **Next** after each step. The line at the bottom says what is still missing.',
       ],
-      'Continue later': [
-        'Click **Email me a resume link**. FarmX emails a link that is valid for 72 hours. Open it to continue the same draft.',
-      ],
+      'Stop and continue later': ['Click **Save draft**, then **Email me a resume link**. The link in the email opens the same draft and works for 72 hours.'],
     },
-    tips: ['FarmX creates and prices every item on the store. You never set selling prices.'],
-    links: [['Admin › Marketplace › Vendors › Applications', 'FarmX staff see the application once it is submitted (next screen).']],
+    tips: ['Save the draft before you ask for the mobile code: the code belongs to a saved application.', 'You never set selling prices. FarmX creates and prices every item.'],
+    links: [['Admin › Marketplace › Vendors › Applications', 'Staff see your application once you submit it.']],
   },
   'V-01b': {
-    purpose: 'Upload the company documents and certifications FarmX needs to check you.',
+    purpose: 'Upload the company papers and licences that FarmX checks.',
     steps: {
       'Upload documents': [
-        'Upload each mandatory document: Certificate of Incorporation (CIN), GST certificate, PAN, TAN, and a drug/fertiliser/seed licence where your categories need one.',
-        'For each certification, choose the type, upload the file and type the **valid until** date.',
-        'Check the storefront badge preview. Badges stay grey until FarmX verifies them.',
-        'Tick the consent box and click **Submit**. The button stays off until every mandatory document is uploaded.',
+        'Click **Upload** next to each paper marked **Required**: Certificate of Incorporation (CIN), GST certificate, PAN, TAN. PDF, JPG and PNG work.',
+        'Under **Licences and certifications**, choose the type, type its number and the **Valid until** date, and click **Add file**. The yellow line names the licences your categories need.',
+        'Tick the consent box and click **Submit application**. The button stays off while something is missing.',
       ],
     },
-    warns: ['Upload clear, complete scans. If pages are missing, FarmX returns the document and the review pauses.'],
-    links: [
-      [
-        'Admin › Marketplace › Vendors › Applications',
-        'Staff click **Start review**, type the KYC details from your documents (**Type KYC**), a second person checks them (**Confirm identity**), and they record registry checks (MCA, GST portal, drug licence). Then **Approve**, **Return to applicant** or **Reject**. The person who typed the KYC cannot approve it.',
-      ],
-    ],
+    tips: ['**Badges buyers will see** shows the badges of your certificates. They appear in the app only after FarmX has checked them.'],
+    warns: ['Upload complete, clear scans. FarmX sends a paper back when a page is missing, and the review waits for you.'],
+    links: [['Admin › Marketplace › Vendors › Applications', 'Staff read each paper, type the numbers and record the checks with MCA, the GST portal and licensing offices. A second person confirms. Then they approve, send back or reject.']],
   },
   'V-02a': {
-    purpose: 'See where your application is, fix returned documents, or apply again after a rejection.',
+    purpose: 'See how far your application is, replace a paper that was sent back, or apply again after a rejection.',
     steps: {
-      'Track your application': [
-        'Open the link from your email, or click **Track application** and enter your application number.',
-        'The tracker shows the 5 stages with dates. **Paused** means FarmX is waiting for you.',
-        'If a document was returned, its card shows the reason. Upload a new file on that card.',
-        'If the application was rejected, click **Apply again**: the old data is filled in for you.',
+      'Open the tracker': [
+        'Click **Track application** at the top of the Apply page.',
+        'Type the mobile or contact email of the application and click **Email me a link**.',
+        'Open the link from the email, type the code sent to your mobile and click **Open**.',
+      ],
+      'Act on it': [
+        'The five stages are Submitted, Documents & KYC, Registry checks, Decision and Account set up. **Waiting on you** means you must act.',
+        'Under **Documents sent back**, read the reason and click **Upload again**. Then click **Continue the application** and submit it once more.',
+        'After a rejection, **Apply again** starts a new application with your old answers.',
       ],
     },
     links: [
-      ['Admin › Marketplace › Vendors › Applications', 'Each FarmX action (return, registry result, approve, reject) updates this tracker.'],
-      [
-        'Admin › Marketplace › Vendors › Setup queue',
-        'After approval, FarmX sets you up in every system (profile, warehouse vendor, advertiser) and invites your first Vendor Administrator by email.',
-      ],
+      ['Admin › Marketplace › Vendors › Applications', 'Each decision by staff moves this tracker.'],
+      ['Admin › Marketplace › Vendors › Setup queue', 'After approval, FarmX creates your company everywhere and emails the invitation to your first Vendor Administrator.'],
     ],
   },
 
   // ── Main menu ──
   'V-03': {
-    purpose:
-      'Your daily summary. One look tells you where your stock and money are, what needs action today (flagged batches, new leads, licences) and how sales compare with last year.',
+    purpose: 'One page that shows where your stock and money are, and what needs action today.',
     steps: {
-      'Read the dashboard': [
-        'Choose the date range at the top. The consignment donut and the numbers follow it.',
-        'Click an arc of the **Consignment position** donut to open Consignments filtered to that state.',
-        'Check **Leads**: each new lead has a timer. Acknowledge within 2 working hours.',
-        'Check **Liquidation** and **Expiry traffic light**: red batches need a clearance plan.',
-        'Check **Licences**: anything expiring in 90/60/30 days must be renewed before it lapses.',
+      'Start your day here': [
+        'Look at the red numbers first: leads with little time left, flagged batches and licences.',
+        'Open the matching screen in the sidebar to act. In **Consignment position**, a click on a colour opens that list directly.',
+        'Change the dates at the top right (the start is the last 30 days).',
+        '**Export** downloads the numbers on this page as a CSV file.',
       ],
     },
-    tips: ['Only Vendor Administrators see Home. Other roles start on their first allowed screen.'],
+    tips: ['Only Vendor Administrators see Home. Other roles start on the first screen they may open.'],
   },
   'V-05': {
-    purpose:
-      'FarmX builds every product page from your product information. Here you check each item field by field before it goes live, and ask for corrections when something is wrong.',
+    purpose: 'FarmX writes every product page from the facts you sent. Here you check each fact before the item goes live, and ask for a correction when something is wrong.',
     steps: {
       'Check an item': [
-        'Pick a tab: **New**, **Changed**, **Waiting**, **Verified** or **Waived**. Use search or the category filter.',
-        'Click an item. You see the storefront preview (what farmers will see) and the field table.',
-        'Read each field and click **Verify** on the ones that are right. Prices are shown but locked: FarmX sets them.',
-        'When every field is right, click **Verify item**.',
+        'Start with the **New** tab, then **Changed**. Click an item.',
+        'On the right you see the product as the farmer sees it. On the left is every fact with its source.',
+        'Click **Verify** on each fact that is right.',
+        'When all are right, click **Verify item** at the top.',
       ],
       'Ask for a correction': [
-        'On a wrong field, click **Request correction**.',
-        'Type the right value, choose a reason code and attach evidence (label photo, certificate, leaflet).',
-        'Send it. The correction appears in the list with its status. **Verify item** stays off while a correction is open.',
+        'Click **Correct** next to the wrong fact (or **Request** in the Corrections box).',
+        'Type the **Correct value**, pick a **Reason**, add a **Note for FarmX** and attach a label, certificate or letter.',
+        'Click **Send correction**. Its status shows in the Corrections box.',
       ],
-      'See what changed': ['Open **Version history** to see who changed what, from which source and when, field by field.'],
+      'See what changed': ['Click a version in **Version history** to see the old and the new value.'],
     },
+    tips: ['**Waived** means FarmX let the item go live without your check and wrote down why.'],
+    warns: ['**Verify item** waits until every open correction is answered.', 'Prices are shown but locked: FarmX sets them.'],
     links: [
-      ['Admin › Marketplace › Vendors › Catalogue corrections', 'Staff open your evidence and **Approve** or **Reject** the correction. Approved values are then applied in Products.'],
-      ['Admin › Marketplace › Vendors › Catalogue checks', 'Staff see every item waiting for your check and can **Waive check** with a reason.'],
-      ['Admin › Marketplace › Products', 'Where FarmX creates the product pages and prices from your file.'],
+      ['Admin › Marketplace › Vendors › Catalogue corrections', 'Staff read your correction and file, and approve or reject it.'],
+      ['Admin › Marketplace › Vendors › Catalogue checks', 'Staff see which items wait for your check, and can waive a check with a reason.'],
+      ['Admin › Marketplace › Products', 'Staff create the product pages and set the prices.'],
+      ['Warehouse Panel › Warehouse Setup › SKU & Vendor Master - View', 'The warehouse reads the same product and pack data.'],
     ],
   },
   'V-06a': {
-    purpose:
-      'Where buying happens. You see your locked rate card, send quotations to FarmX, and follow every purchase order (PO) FarmX raises with you.',
+    purpose: 'Where FarmX buys from you. Send quotations at your agreed rates and follow each purchase order (PO). Three tabs: Quotations, Purchase orders, Rate card.',
     steps: {
       'Send a quotation': [
-        'Check the **Rate card**: these are the agreed, dated rates from your active agreement. You cannot change them here.',
-        'In **Quotations**, click **New quotation** (or open a draft made from a Demand suggestion).',
-        'Add lines: item, quantity, sale-or-return (SOR) or not, and the discount ladder. The rate fills in from the rate card.',
-        'Click **Submit**. You can accept, amend or remove lines while it is a draft or when FarmX sends it back.',
+        'Open the **Rate card** tab to see your agreed rates. They come from your agreement and cannot be changed here.',
+        'On **Quotations**, click **New quotation**. It opens with one line for each item on your rate card.',
+        'For each line click ✓ to accept or ✕ to remove it. Change **Quantity**, **Sale or return** and **Ladder** where needed.',
+        'Click **Save** to keep a draft, or **Submit** to send it. Every suggested line must be accepted, changed or removed first.',
+        '**Withdraw this quotation** takes it back; it asks for a reason.',
       ],
-      'Follow a PO': [
-        'In **Purchase orders**, each row shows approvals done, paper readiness, the next blocker and the match result.',
-        'Click a PO number to open its detail (next screen).',
+      'After you submit': [
+        '**Returned to you**: read the note from FarmX, change the lines and submit again.',
+        '**Accepted**: FarmX raises a purchase order. It shows in the **Purchase orders** tab.',
+        'In that tab, **Next blocker** tells you what is missing. Click a row to open the order.',
       ],
     },
-    warns: ['If a licence for a category has lapsed, new quotations and POs for that category are blocked until it is renewed.'],
+    tips: ['A quotation **From forecast** was made when you accepted a suggestion in Demand.'],
+    warns: ['An expired licence blocks new quotations and orders for the products that need it.'],
     links: [
-      ['Admin › Buying › Purchase Orders › Vendor Price Quotes', 'Staff **Accept**, **Return** (with notes) or **Reject** your quotation. Accepting creates a draft PO.'],
-      ['Admin › Buying › Purchase Orders › Waiting Approval', 'The PO is approved by FarmX buyers; you get a notification.'],
-      ['Admin › Buying › Purchase Orders › Vendor rate cards', 'Shows the same rates you see, taken from your agreement.'],
+      ['Admin › Buying › Purchase Orders › Vendor Price Quotes', 'Staff accept, return or reject your quotation. Accepting starts a purchase order.'],
+      ['Admin › Buying › Purchase Orders › Waiting Approval', 'FarmX buyers approve the purchase order.'],
+      ['Warehouse Panel › Stock Refill & Procurement › Procurement Status / PO Tracking', 'The warehouse follows approval and arrival of each order.'],
     ],
   },
   'V-06b': {
-    purpose: 'Everything about one PO: lines, papers, dispatch, and the final match of PO, goods received and invoice.',
+    purpose: 'Everything about one purchase order: what to send, the papers, the truck, and the check after delivery.',
     steps: {
-      'Upload papers': [
-        'In **Document checklist**, upload each paper: proforma invoice, delivery challan, goods-on-approval note and e-way bill.',
-        'Each paper shows its status. FarmX checks them at the gate.',
+      'Upload the papers': [
+        '**Proforma invoice**: type the invoice number and total, then upload the file.',
+        '**Delivery challan** and **Goods-on-approval note**: upload the file.',
+        '**E-way bill**: type the number and the date it is valid to, then upload. Not needed under ₹50,000.',
       ],
-      'Dispatch the goods': [
-        'When all papers are uploaded, the **Dispatch** form opens.',
-        'Type the vehicle number, driver name and mobile, and the temperature logger ID for cold-chain goods.',
-        'Submit. FarmX\'s warehouse sees the truck as expected (a shipping notice, ASN).',
-        'Follow each dispatch in **Dispatches**: ETA, warehouse status and any refusal reason.',
+      'Send the goods': [
+        'When all papers are in, fill the **Dispatch** form: vehicle number, driver name and driver mobile.',
+        'For cold-chain goods also type the **Temperature logger ID**.',
+        '**Expected arrival**: leave it empty for 24 hours from now.',
+        'Check the units of each item. Lower them if you send only a part now.',
+        'Click **Record dispatch**. The warehouse sees the truck before it arrives.',
       ],
-      'Check the three-way match': [
-        'After receipt, **Three-way match** compares PO vs goods received (GRN) vs your invoice per line, with the tolerance. A variance is flagged in red.',
-      ],
+      'After delivery': ['Read **Three-way match**. Within tolerance is fine; a variance means the numbers differ, and FarmX checks it.'],
     },
-    warns: ['A PO cannot be cancelled once goods are on the way.'],
+    tips: ['You can send one order in several trucks. Record one dispatch for each truck.'],
     links: [
-      ['Admin › Warehouse › Gate Entry › Vendor Shipping Notices', 'The gate team sees your dispatch before the truck arrives.'],
-      ['Admin › Warehouse › Gate Entry (Check vendor papers / Ask vendor)', 'At the gate, staff check your papers. If something is missing they ask you, and you get a notification.'],
-      ['Admin › Buying › Receiving & Bills › Receiving', 'Goods are counted and a GRN is posted; the **Three-way match** tab is the same check you see.'],
-      ['Admin › Buying › Purchase Orders › Vendor view of POs', 'Staff see the PO exactly as you see it (lines, dispatches, papers, match).'],
+      ['Warehouse Panel › Inbound Operations › Review ASN', 'Your dispatch arrives here as a shipping notice (ASN). Staff match it to the PO.'],
+      ['Warehouse Panel › Inbound Operations › Gate Entry & Weighbridge', 'The gate checks vehicle and papers, weighs the truck, and can ask you for a missing paper.'],
+      ['Warehouse Panel › Inbound Operations › Receiving Queue, GRN & Consignments', 'The goods are counted, checked and posted as a goods receipt (GRN).'],
+      ['Admin › Warehouse › Gate Entry', 'FarmX head office sees the same shipping notices and papers.'],
+      ['Admin › Buying › Receiving & Bills', 'The goods receipt and the same three-way match you see.'],
     ],
   },
   'V-07a': {
-    purpose:
-      'Every consignment of your goods that FarmX received, and what happened to it: settled (paid), sold but not yet settled, unsold and still in date, or flagged (expiry/damage risk).',
+    purpose: 'All goods that FarmX received from you, and what happened to them. Sale-or-return stock stays yours until each unit is sold.',
     steps: {
       'Find a consignment': [
-        'Read the donut: value, share and units in each of the four states.',
-        'Click an arc to show only that state in the list. Use search and the date range to narrow it.',
-        'Each row has a bar with the four states. Click a row for details.',
-      ],
-    },
-    links: [['Admin › Buying › Receiving & Bills › Goods Received', 'A consignment appears here when FarmX posts the goods receipt (GRN) for your SOR or JIT PO.']],
-  },
-  'V-07b': {
-    purpose: 'One consignment line by line: batch, expiry, units by state, what was received, damaged or short, with photos.',
-    steps: {
-      'Read the receipt': [
-        'The **Receipt summary** shows received, damaged and short units, with GPS- and time-stamped photos taken at receiving.',
-        'Lines are split by batch and expiry. Filter by state.',
-      ],
-      'Decide on damaged units': [
-        'If units are damaged and waiting for you, choose **Return** or **Certified destruction** in **Damaged units election**.',
-        'Read the risk notice before you confirm.',
-      ],
-    },
-    links: [['Admin › Marketplace › Vendors › Damage incidents', 'Staff record the damage and evidence; your choice comes back to them.']],
-  },
-  'V-08': {
-    purpose:
-      'Your stock inside FarmX warehouses, live: units per node, where each batch sits (bin map), and what is reserved or available. Look only: nobody can change stock from here.',
-    steps: {
-      'See your stock': [
-        'Pick a node tab. A banner shows if a node is degraded.',
-        'In the **bin map**, choose a zone. Bins with your stock are coloured by expiry state; other vendors\' bins are blank.',
-        'Click a bin to see its batches, reserved units and latest scans. An amber last-scan time means it is old.',
-        'Use the inventory table to search by item or batch. Click **Export** for XLSX or PDF.',
-      ],
-      'Report a discrepancy': [
-        'If you think a number is wrong, click **Report a discrepancy**.',
-        'Choose item, batch and bin; type the expected and the seen quantity, and a note. Send.',
-      ],
-    },
-    tips: ['Also open to the **Viewer** role.', 'Only a FarmX Super Admin can adjust stock, after a count.'],
-    links: [['Admin › Stock › Batches & Expiry', 'Warehouse staff investigate your discrepancy and count the bin.']],
-  },
-  'V-09a': {
-    purpose:
-      'Your money. FarmX pays you for what was sold, in daily payout runs, after deductions and TDS/TCS. You also upload your tax invoices here.',
-    steps: {
-      'Read your payouts': [
-        'The six tiles show settled, pending, in transit, credit notes, deductions and the next payout (rail and bank account).',
-        'In **Payout runs**, filter by date, status or rail. Click a run for orders, units, gross, deductions, TDS/TCS and net, plus any failure and retry.',
-      ],
-      'Upload a tax invoice': [
-        'In **Tax invoice upload**, attach the invoice file, type the invoice number and amount, and send.',
-        'The list shows each invoice with mismatch flags. A run whose invoice does not match is held until it is fixed.',
+        'Click a colour in the ring to see only that state.',
+        'Use **Open / Closed**, the search and the dates to narrow the list.',
+        'Click a row to open it. **Export** downloads the list.',
       ],
     },
     links: [
-      ['Admin › Money › Vendor Payouts › Settlements / Payout Runs / Payables', 'Finance builds and releases the payout runs you see.'],
-      ['Admin › Money › Vendor Payouts › Vendor Invoices', 'Finance checks your tax invoices, resolves mismatches and releases held runs.'],
-      ['Admin › Money › Vendor Payouts › Deductions', 'Ad charges, liquidation fees and storage fees are recorded here.'],
+      ['Warehouse Panel › Inbound Operations › GRN & Consignments', 'A consignment is born here, when the warehouse posts the goods receipt.'],
+      ['Warehouse Panel › Vendor & Settlement › Consignment Ageing', 'The warehouse sees how old each lot is.'],
+      ['Admin › Buying › Receiving & Bills', 'The goods receipts seen by head office.'],
+    ],
+  },
+  'V-07b': {
+    purpose: 'One goods receipt in detail: every batch, what was received, damaged or short, and your choice for damaged units.',
+    steps: {
+      'Read the receipt': ['Compare **Received**, **Damaged** and **Short** with what you sent.', 'Look at each batch: settled = paid to you, not settled = sold but not paid yet.'],
+      'Decide on damaged units': ['Choose **Return** (you pay the freight) or **Certified destruction** (you pay the fee).', 'Confirm in the window that opens.'],
+    },
+    warns: ['Your choice for damaged units cannot be changed afterwards.'],
+    links: [
+      ['Warehouse Panel › Inbound Operations › Damage & Variance', 'Receiving staff record short and damaged units.'],
+      ['Admin › Marketplace › Vendors › Damage incidents', 'Staff see your choice and carry it out.'],
+    ],
+  },
+  'V-08': {
+    purpose: 'Your stock inside FarmX warehouses, updated by every scan. You can look, download and report, but not change stock.',
+    steps: {
+      'Look at your stock': [
+        'Click a warehouse at the top.',
+        'In **Bin map**, choose a zone. Click one of your bins to see its batches and last scans.',
+        'Use **Stock by batch** to search for an item or batch.',
+        '**XLSX** and **PDF** download the list.',
+      ],
+      'Report a wrong number': ['Click **Report a discrepancy** (or **Report a discrepancy here** on a bin).', 'Type the item, batch, bin, **Units expected** and **Units seen**, and a note.', 'Click **Send report**. FarmX counts the bin and corrects the stock if needed.'],
+    },
+    tips: ['The **Viewer** role can only look here: downloads and reports are switched off.'],
+    links: [
+      ['Warehouse Panel › Inventory Management › Stock Overview, Batch & Location', 'The same stock, as the warehouse team works with it.'],
+      ['Warehouse Panel › Inventory Management › Cycle Count', 'Where bins are counted.'],
+      ['Admin › Stock › Batches & Expiry', 'Head office sees batches and follows your report.'],
+    ],
+  },
+  'V-09a': {
+    purpose: 'Your money. FarmX makes a payout run every day for what was sold, less deductions. You also upload your tax invoices here.',
+    steps: {
+      'Follow a payout': [
+        'Find the run in **Payout runs** and read its status: Scheduled, Processing, Paid, **Held**, or **Not paid · moved to the next run**.',
+        'Click a run to see what happened and when. A paid run shows the bank reference (UTR).',
+      ],
+      'Upload a tax invoice': [
+        'Type the **Invoice number** and **Invoice date**.',
+        'Type the first and last day of sales it covers (**Sales from**, **Sales to**).',
+        'Type the **Units** (sold less returned) and the **Amount** with GST.',
+        'Click **Choose file** and pick the invoice. It is sent and checked against your sales at once.',
+      ],
+      'Fix a mismatch': ['The **Check** column says what differs, and which run waits for it. Upload a corrected invoice, or talk to FarmX finance.'],
+    },
+    tips: ['FarmX pays by bank transfer, made by hand.', 'TDS and TCS show "—" until FarmX calculates them.'],
+    links: [
+      ['Admin › Money › Vendor Payouts › Settlements, Payout Runs', 'Finance checks and pays the runs you see.'],
+      ['Admin › Money › Vendor Payouts › Vendor Invoices', 'Finance reviews your invoices and releases held runs.'],
+      ['Admin › Money › Vendor Payouts › Deductions', 'Where ad, clearance, storage and other charges are recorded.'],
+      ['Warehouse Panel › Vendor & Settlement › Settlement Status, Vendor Payables', 'The warehouse can look, but not pay.'],
     ],
   },
   'V-09b': {
-    purpose: 'Your monthly statement: opening balance to closing balance, sales by product, and every deduction with its GST document.',
-    steps: {
-      'Get a statement': [
-        'Choose the month.',
-        'Read opening → sales → reversals → deductions → TDS/TCS → payouts → closing.',
-        'Click **Download** for the statement, credit notes or GST documents.',
-      ],
-    },
-    tips: ['Marketing users cannot see statements.'],
-    links: [['Admin › Money › Vendor Payouts › Statements', 'The same statement as FarmX finance sees it.']],
+    purpose: 'One month of your account, from opening to closing balance.',
+    steps: { 'Get a statement': ['Choose the month at the top right.', 'Check sales, reversals (returns), deductions and payouts.', 'Click **Statement** under **Downloads**.'] },
+    links: [
+      ['Admin › Money › Vendor Payouts › Statements', 'The same statement as finance sees it.'],
+      ['Warehouse Panel › Vendor & Settlement › Deductions & Statements', 'The warehouse view of deductions and their proof.'],
+    ],
   },
   'V-10a': {
-    purpose: 'Which of your batches are getting close to expiry, how much value is at risk, and where each batch is on your discount ladder.',
-    steps: {
-      'Find risky batches': [
-        'Read **Value at risk by tier** and the projected write-off for this quarter.',
-        'In the batch table, filter by tier or node. Each batch shows shelf life left, a traffic light, ladder step, discount, weekly sales and projected write-off.',
-        'Plan clearance in **Liquidation** for red and amber batches.',
-      ],
-    },
-    tips: ['Expired stock is blocked from sale automatically.'],
-    links: [['Admin › Stock › Batches & Expiry › Expiry', 'Warehouse staff see the same expiry data and block expired stock.']],
+    purpose: 'Which batches get close to their expiry date, how much money is at risk, and which discount already runs.',
+    steps: { 'Use it once a week': ['Read the red and amber value first.', 'In **Batches**, filter by tier and look at **Weekly off-take**: it shows if the batch can sell in time.', 'For a slow batch, open **Liquidation** and start a clearance offer.'] },
+    tips: ['The discount steps start by themselves when a batch turns amber. Expired stock is blocked from sale by itself.'],
+    links: [
+      ['Warehouse Panel › Quality & Compliance › Quarantine & Expiry', 'The warehouse blocks and handles expired stock.'],
+      ['Admin › Stock › Batches & Expiry', 'Head office sees the same dates.'],
+    ],
   },
   'V-10b': {
-    purpose: 'Sale-or-return (SOR) lots that have not sold for six months, and expired stock waiting for a decision.',
-    steps: {
-      'Act before day 180': [
-        'In **Six-month unsold**, each lot shows its age, the day-150 flag date, the day-180 return date, your three choices and storage accrual.',
-        'Decide before day 180 in **Liquidation › Day 180**, otherwise storage fees keep adding up.',
-        'The **Expired** tab lists blocked stock waiting for return or destruction.',
-      ],
-    },
+    purpose: 'Sale-or-return stock that has not sold for about six months, and expired stock that waits for a decision.',
+    steps: { 'Act before day 180': ['From day 150 a lot is flagged. Try a clearance offer now.', 'Click **Return, extend or destroy** to decide (see Day-180 decision).', 'The **Expired** tab lists blocked stock and its status.'] },
+    warns: ['After day 180 and the grace days, FarmX charges storage for each day.'],
     links: [
-      ['Admin › Marketplace › Vendors › SOR returns due', 'FarmX tracks lots that reach the return date.'],
-      ['Admin › Marketplace › Vendors › SOR storage charges', 'Storage fees after the grace period are charged from here.'],
+      ['Admin › Marketplace › Vendors › SOR returns due', 'FarmX follows lots that reach the return date.'],
+      ['Warehouse Panel › Vendor & Settlement › Consignment Ageing', 'The age of each lot in the warehouse.'],
     ],
   },
   'V-11': {
-    purpose: 'What farmers will buy next: a forecast per SKU, sales by territory, the seasonal pattern, and refill suggestions you can turn into quotations.',
+    purpose: 'What farmers are likely to buy next, and what you should send.',
     steps: {
-      'Read the forecast': [
-        'Search and pick a SKU. A low-confidence label shows when there is less than a year of sales history.',
-        'The chart shows actual sales, the forecast and the 80% band, with accuracy and weeks of cover.',
-        'The territory table shows your own sales by territory and month. Territories with fewer than 25 farms are hidden for privacy.',
-      ],
-      'Use a refill suggestion': [
-        'In **Replenishment suggestions**, check node, SKU, suggested quantity and reason.',
-        'Click **Accept** to create a draft quotation in Purchase orders, or **Reject**.',
-      ],
+      'Read a forecast': ['Click a product on the left.', 'Compare **Weeks of cover** with the time you need to deliver. Less cover than that means: send now.', 'Use the district table and the seasonal index to plan.'],
+      'Use a suggestion': ['Read the quantity and the reason.', '**Accept** makes a draft quotation; click **Open draft quotation** to check and submit it.', '**Reject** asks why. FarmX uses the answer to plan better.'],
     },
-    links: [['Your Purchase orders › Quotations', 'An accepted suggestion becomes a draft quotation you review and submit.']],
+    tips: ['New products show no forecast until there are 52 weeks of sales.'],
+    links: [['Admin › Buying › Purchase Orders › Vendor Price Quotes', 'Your quotation arrives here after you submit it.']],
   },
 
-  // ── Grow: Ads ──
+  // ── Grow: ads ──
   'V-15': {
-    purpose: 'Advertise your products inside the FarmX farmer app. Step 1 of 4: choose the goal, the products and the audience.',
+    purpose: 'Show ads for your products in the FarmX farmer app. Booking has four steps. Step 1: what the ad is for and who should see it.',
     steps: {
-      'Step 1: objective and audience': [
-        'Pick one of the four **objectives**. It decides where a click can lead and which templates you can use.',
-        'Pick your listed products to advertise. The booking draft is saved after each step; you can discard it.',
-        'Build the audience: territory, age band, production type, and B2C if allowed. The live farm count, mandal split and starting fare update as you choose.',
-        'Click **Continue**.',
+      'Step 1': [
+        'Click a goal.',
+        'Pick the product and pack (or the brand) and give the campaign a name.',
+        'Pick districts or mandals, the type of farm and the age of the farmer. Leave a group empty to include everyone.',
+        'Check **Reach** on the right, then click **Placement and dates**.',
       ],
     },
-    warns: ['An audience below 25 farms cannot be booked: widen it using the suggestions shown.'],
-    links: [['Admin › Marketplace › Vendors › Unlinked advertisers', 'Your company must be linked as an advertiser. If Ads say "no permission", ask FarmX to link you.']],
+    tips: ['Your choices are saved as a draft. **Discard draft** deletes it.'],
+    warns: ['Fewer than 25 farms cannot be booked. Add more districts.'],
+    links: [['Admin › Marketplace › Vendors › Unlinked advertisers', 'FarmX must link your company as an advertiser once. If Ads does not open, ask FarmX for this.']],
   },
   'V-16': {
-    purpose: 'Step 2 of 4: where the ad shows (placement) and on which days.',
-    steps: {
-      'Step 2: placement and dates': [
-        'Pick a placement tile (P1–P7). Each shows capacity, formats and base fare.',
-        'On the seat-map calendar, click the days you want. Each day shows the live fare, fare bucket and seats sold; sold-out days cannot be picked.',
-        'Read the fare breakdown: base × reach × season × fill × lead time, within floor and ceiling.',
-        'Click **Hold seats**: the seats are kept for you for 15 minutes.',
-      ],
-    },
-    links: [['Admin › Engagement › Ads › Placements / Rate Cards', 'FarmX sets the placements, capacity and fares.']],
+    purpose: 'Step 2: where the ad shows and on which days. Fares move with demand, like bus or flight seats.',
+    steps: { 'Step 2': ['Click a placement.', 'Click the days you want. Green days are cheapest; red days have the last seats.', 'Check the total and click **Creative and destination**.'] },
+    links: [['Admin › Engagement › Ads › Placements, Rate Cards', 'FarmX sets the places, seats and base fares.']],
   },
   'V-17a': {
-    purpose: 'Step 3 of 4: the ad picture or video and where a click goes.',
-    steps: {
-      'Step 3: creative and destination': [
-        'Choose a creative from Creative Studio, or upload one.',
-        'Check the preview with the **Sponsored** tag at the placement size.',
-        'Choose the click destination. Destinations that are not allowed are greyed out with the reason.',
-        'Watch the hold countdown: finish before the 15 minutes run out.',
-      ],
-    },
+    purpose: 'Step 3: the picture farmers see and the page that opens when they tap it.',
+    steps: { 'Step 3': ['Click a creative. None there? Click **Open the Studio** and make one first.', 'Check the preview.', 'Choose where a tap goes: product page, sales call, brand store or clearance offer.', 'Click **Hold seats for 15 minutes and pay**.'] },
+    warns: ['From now on a clock runs. After 15 minutes the seats are free for others again.'],
   },
   'V-17b': {
-    purpose: 'Step 4 of 4: check the booking and pay.',
-    steps: {
-      'Step 4: review and pay': [
-        'Check the slot-days, fare lines, discounts, CGST/SGST and your wallet balance after payment.',
-        'Pay from your **ad wallet**, or by **Razorpay**. The GST tax invoice is made when the payment is captured.',
-        'If the hold expired, the page asks you to re-quote. If Razorpay fails, try again.',
-      ],
-    },
+    purpose: 'Step 4: check the amount and pay.',
+    steps: { 'Step 4': ['Read fares, discounts and GST.', 'Choose **Ad wallet** or **Razorpay** and click **Pay**.', 'The booking opens. FarmX now checks it.'] },
+    tips: ['Time over? Click **Pick the dates again**.'],
     links: [
-      ['Admin › Engagement › Ads › Review Queue', 'FarmX staff authorize the booking and validate the creative before it goes live.'],
+      ['Admin › Engagement › Ads › Review Queue', 'Staff allow the booking and check the picture. A vet checks medicine claims.'],
       ['Admin › Engagement › Ads › Ad Bookings', 'Staff follow every booking.'],
     ],
   },
   'V-19': {
-    purpose: 'Make ad creatives from FarmX templates with your brand kit. Pre-checks catch problems before review.',
+    purpose: 'Make your ads, from a FarmX layout or from your own design, and test them before you book.',
     steps: {
-      'Set your brand kit': ['In **Brand kit**, upload your logo and set colours and fonts.'],
+      'Set your brand once': ['Upload your logo, choose colours and fonts, and click **Save brand kit**.'],
       'Make a creative': [
-        'Upload images or motion files in **Assets** (size and length limits apply).',
-        'In **Creatives**, click **Create from template**. Product name, pack and price come from the catalogue.',
-        'In the editor, change the unlocked text and image layers; watch the live preview; save.',
-        'Read **Automated pre-checks**: file size, text density, banned words, price match, Rx flag, offer expiry, prohibited claims. Fix every failed check before you submit.',
-        'See the auto-resized **Renditions** for each placement.',
+        'Click **New creative** (or **Use** on a layout).',
+        'Choose **FarmX template** or **My own design**. Type a name, pick the product and pack, and write headline, sub-line and button. Click **Create creative**.',
+        'In the editor, change the text and click **Save text**.',
+        'Under **Sizes**, upload one picture for each place where you want to show it.',
+        'Click **Run checks**. Fix each failed check and run them again until you read **Checks passed**.',
       ],
     },
-    tips: ['Ad text is English only.'],
+    tips: ['Ad text is in English only.', 'Do not type a price. The app shows the live price by itself.'],
     links: [
-      ['Admin › Engagement › Ads › Banned & Claim Words', 'The banned-word and claim lists used by the pre-checks.'],
-      ['Admin › Engagement › Ads › Review Queue', 'Staff approve the creative or return it with a coded reason.'],
+      ['Admin › Engagement › Ads › Banned & Claim Words', 'The words that the checks look for.'],
+      ['Admin › Engagement › Ads › Review Queue', 'Staff approve a creative or send it back with the reason.'],
     ],
   },
   'V-18': {
-    purpose: 'All your ad bookings and where each one is, from waiting for authorization to completed or cancelled.',
+    purpose: 'All your ad bookings, from payment to the last day.',
     steps: {
-      'Follow a booking': [
-        'Filter by status, placement, dates or search.',
-        'Open a booking to see its timeline: who authorized and validated it, and any coded return reason. Fix and **Resubmit** if returned.',
-      ],
-      'Cancel or change dates': [
-        'Click **Cancel** to get a refund quote first, then confirm.',
-        'Click **Change dates** (7 or more days before start); a fare difference may apply.',
-        'Download the ad GST invoice from the booking.',
-      ],
+      'Follow a booking': ['Click a row. The order is: waiting for authorization, creative check, scheduled, live, completed.', '**Returned to you**: read the reason, click **Open the creative**, fix it, then click **Resubmit**.'],
+      'Cancel or move it': ['**Cancel booking** shows the refund first. Confirm only if you agree. The refund goes to your ad wallet.', '**Change dates** moves all days together, up to 7 days before the start. You pay or get back the fare difference.'],
     },
-    links: [['Admin › Engagement › Ads › Credits & Refunds', 'Refunds and credits for cancellations and missed slot-days.']],
+    links: [['Admin › Engagement › Ads › Credits & Refunds', 'Refunds, and credits for days your ad could not be shown.']],
   },
   'V-20a': {
-    purpose: 'Results per campaign and why a campaign is paused.',
-    steps: {
-      'Check campaigns': [
-        'Each row: bookings, spend, impressions, orders and ROAS. Filter by status and dates.',
-        'Open **Serving conditions**: the 8 conditions an ad needs to serve. A paused campaign names the failing condition and the slot-days credited back.',
-      ],
-    },
-    links: [['Admin › Engagement › Ads › Ad Health', 'FarmX watches the same serving conditions.']],
+    purpose: 'What each campaign cost and sold, and why a booking is paused.',
+    steps: { 'Find a problem': ['Click a campaign.', 'A paused booking shows **Not serving** and the reason: for example out of stock, licence not valid, or audience too small.', 'Fix that reason (send stock, renew the licence). The ad starts again.'] },
+    links: [['Admin › Engagement › Ads › Ad Health', 'FarmX watches the same conditions.']],
   },
   'V-20b': {
-    purpose: 'Your prepaid ad wallet: balance, top-ups with bonus, and every movement.',
-    steps: {
-      'Top up': [
-        'Pick an amount preset (a bonus shows when the amount qualifies) or type one.',
-        'Pay by Razorpay. The balance updates after the payment is verified.',
-        'The ledger lists top-ups, bookings, refunds and credits with a running balance and invoice links.',
-      ],
-    },
-    links: [['Admin › Engagement › Ads › Ad Wallets', 'Finance sees and reconciles every wallet.']],
+    purpose: 'Prepaid money for ads.',
+    steps: { 'Add money': ['Click an amount or type one in whole rupees.', 'Click **Pay by Razorpay** and pay by UPI, card or net banking.', 'The new balance and any bonus show after the payment is confirmed.'] },
+    tips: ['Closing the payment window charges nothing.'],
+    links: [['Admin › Engagement › Ads › Ad Wallets', 'Finance sees and checks every wallet.']],
   },
   'V-21': {
-    purpose: 'How your ads perform: reach, clicks, sales-call bookings, sales they brought (GMV) and return on spend.',
-    steps: {
-      'Read the report': [
-        'Choose dates, placement, territory and production type.',
-        'Read the KPI row, the funnel (impression → click → lead → order) and GMV vs spend by week.',
-        'The territory table hides cells under 25 farms.',
-        'Click **Export** for XLSX/PDF, or schedule it weekly.',
-      ],
-    },
-    links: [['Admin › Engagement › Ads › Ad Results', 'The same numbers on the FarmX side.']],
+    purpose: 'What your ads achieved.',
+    steps: { 'Read the report': ['Choose the dates and a district.', 'Compare **Attributed GMV** (sales from ads) with **Ad spend**. ROAS 4.8× means ₹4.80 of sales for each rupee spent.', '**XLSX** or **PDF** downloads it. **Weekly schedule in Reports** emails it.'] },
+    links: [['Admin › Engagement › Ads › Ad Results', 'The same numbers for FarmX.']],
   },
 
-  // ── Grow: Liquidation ──
+  // ── Grow: liquidation ──
   'V-22': {
-    purpose:
-      'Clear slow or near-expiry stock before it becomes a loss. This tab lists flagged batches and your expiry discount ladder; the other tabs are the clearance tools.',
+    purpose: 'Sell slow or old stock before it becomes a loss. This tab shows the batches at risk and your automatic discount steps. The other tabs are the tools.',
     steps: {
-      'Pick batches to clear': [
-        'Each flagged batch shows two clocks (days to expiry, days since receipt), sales, ladder tier, projected write-off and a recommended tool.',
-        'Filter by recommended tool or tier, then open that tool\'s tab.',
-      ],
-      'Change the discount ladder': [
-        'In the ladder editor, set the days and % for each tier per category, inside the agreed limits.',
-        'Save. Every change waits for FarmX approval; Tier 3 (deepest discount) needs the Category Manager.',
-      ],
+      'Choose a tool': ['Start with the batch that has the highest **Projected write-off**.', 'Click its **Recommended** tool. The form opens with that batch.'],
+      'Change your discount steps': ['In **Discount ladder**, change days or discount. Stay inside the agreed range under the box.', 'Click **Save ladder**. FarmX approves every change; tier 3 goes to the Category Manager.'],
     },
-    links: [['Admin › Marketplace › Vendors › Liquidation ladders', 'Staff approve or reject your ladder change.']],
+    links: [
+      ['Admin › Marketplace › Vendors › Liquidation ladders', 'Staff approve or reject your ladder change.'],
+      ['Warehouse Panel › Vendor & Settlement › Consignment Ageing', 'The warehouse sees the same ageing stock.'],
+    ],
   },
   'V-23a': {
-    purpose: 'Run a time-limited discount on a batch.',
-    steps: {
-      'Propose a flash sale': [
-        'Pick the batch, set the discount % with the slider (the agreed band is shown), the window and territory.',
-        'Read the margin impact: farmer price, FarmX fee, floor price and what you receive per unit.',
-        'Submit. If the % is outside the band, it becomes a proposal (next screen).',
-        'Pause or resume running programmes from **Running programmes**.',
-      ],
-    },
-    links: [['Admin › Marketplace › Vendors › Liquidation programmes', 'Every programme is approved by FarmX; the offer then goes live in the farmer app.']],
+    purpose: 'A discount on one batch for a few days.',
+    steps: { 'Start a flash sale': ['Choose the batch.', 'Move the slider. Green label = inside the agreed band. Yellow = outside: click **Continue as a proposal**.', 'Set the first and last day, and a territory if it should not run everywhere.', 'Check **You receive per unit**, then click **Send for approval**.'] },
+    warns: ['FarmX approves every flash sale by hand before farmers see it, also inside the band.'],
+    links: [[PROGRAMMES, 'Staff approve the sale. Only then does it start in the farmer app.']],
   },
   'V-23b': {
-    purpose: 'A flash sale outside the agreed discount band goes to FarmX as a proposal.',
-    steps: { 'Send a proposal': ['Fill the same form; the page marks it out of range.', 'Submit. The summary shows the approver and status.'] },
-    links: [['Admin › Marketplace › Vendors › Liquidation programmes', 'The Category Manager approves or rejects it.']],
+    purpose: 'A flash sale with a discount outside the agreed band.',
+    steps: { 'Send a proposal': ['Check batch, discount, days and what you receive.', 'Click **Send proposal**.', 'Follow it under **Programmes** on the Flash sale tab.'] },
+    links: [[PROGRAMMES, 'The Category Manager approves or rejects it.']],
   },
   'V-24a': {
-    purpose: 'Sell a slow batch together with a fast-selling item as a combo.',
-    steps: {
-      'Build a combo': [
-        'Start from a suggested pairing (slow batch + fast mover) or pick items.',
-        'Set the combo price and compare the economics side by side.',
-        'Check the customer card preview and submit for Category Manager approval.',
-      ],
-    },
-    links: [['Admin › Marketplace › Vendors › Liquidation programmes', 'Approved combos become promotions in the farmer app.']],
+    purpose: 'Sell a slow batch together with a product that farmers already buy.',
+    steps: { 'Build a combo': ['Click **Use** on a pair.', 'Set the units of each product and the **Combo price**. It must be below the two prices together.', 'Check what you receive and the card farmers will see.', 'Click **Send for approval**.'] },
+    links: [[PROGRAMMES, 'The Category Manager approves a combo before it goes live.']],
   },
   'V-24b': {
-    purpose: 'A buy-X-get-Y offer (for example buy 4 get 1 free).',
-    steps: {
-      'Create the offer': [
-        'Type the buy quantity, free quantity and per-farm cap.',
-        'Check what you receive per bundle and the preview, then submit.',
-      ],
-    },
-    tips: ['The offer ends when the free pool runs out or the batch reaches Tier 3.'],
-    links: [['Admin › Marketplace › Vendors › Liquidation programmes', 'FarmX approves the offer before it starts.']],
+    purpose: 'Give free units, for example buy 2 get 1 free.',
+    steps: { 'Create an offer': ['Choose the batch.', 'Type **Buy**, **Get free** and **Bundles per farm**. You cannot give more free than bought.', 'Check what you receive per bundle and click **Create offer**.'] },
+    tips: ['The offer ends when the free units are gone or the batch reaches tier 3.'],
+    links: [[PROGRAMMES, 'FarmX approves the offer before it starts.']],
   },
   'V-25a': {
-    purpose: 'A clearance event in chosen districts.',
-    steps: {
-      'Request an event': [
-        'Pick the districts.',
-        'Check the stock pool, its value at the event price and your vendor-funded cost.',
-        'Choose the window (and the promotion option) and click **Request event**. It waits for the Category Manager.',
-      ],
-    },
-    links: [['Admin › Marketplace › Vendors › Liquidation programmes', 'FarmX approves territory events.']],
+    purpose: 'A short sale event in districts you choose. You pay a part of the discount.',
+    steps: { 'Ask for an event': ['Click the districts.', 'Check the stock and **You fund**.', 'Set first and last day. Tick the box if a banner should show to farms there.', 'Click **Request event**.'] },
+    links: [[PROGRAMMES, 'The Category Manager decides on the event.']],
   },
   'V-25b': {
-    purpose: 'Plan clearance for the calendar and financial year-end.',
-    steps: {
-      'Book a year-end slot': [
-        'Read the timeline: each period shows its state and the plan-by date, with forecast flagged stock.',
-        'Pick SKUs (a stacking cap applies) and click **Book clearance** before the plan-by date.',
-      ],
-    },
+    purpose: 'Plan the big clearances of March (financial year-end) and December.',
+    steps: { 'Book a period': ['Click a period marked **Open to book**.', 'Type a discount for each product you want to clear. Stay at or below the cap shown.', 'Click **Book clearance** before the **Plan by** date.'] },
+    links: [[PROGRAMMES, 'FarmX approves your booking.']],
   },
   'V-26a': {
-    purpose: 'A sale-or-return lot that reaches day 180 needs your decision.',
+    purpose: 'Sale-or-return stock that is unsold after 180 days needs your decision.',
     steps: {
-      'Decide on a lot': [
-        'Pick a lot from **Lots at day 180**; the grace clock shows the time left.',
-        'Compare the three cards: **Accept return** (return freight), **Extend term**, or **Certified destruction**, with the fees and generated papers (return proposal, debit note, e-way bill).',
-        'Submit your choice.',
+      'Decide': [
+        'Click the lot.',
+        '**Accept return**: the stock comes back, you pay the freight. **Extend the term**: it stays on sale, storage is charged after the grace days. **Certified destruction**: destroyed with a certificate, you pay the fee.',
+        'Click one choice, then **Submit decision**, and confirm.',
       ],
     },
-    warns: ['Storage fees start once the grace period is over.'],
-    links: [['Admin › Marketplace › Vendors › Day-180 decisions', 'FarmX approves your decision and a different person executes it (with a document number).']],
+    links: [
+      ['Admin › Marketplace › Vendors › Day-180 decisions', 'One person approves your decision; another carries it out and adds the document number.'],
+      ['Warehouse Panel › Returns & Reverse Logistics › Return to Vendor', 'The warehouse packs and sends the stock back to you.'],
+    ],
   },
   'V-26b': {
-    purpose: 'What liquidation achieved: units and value cleared, discount given, write-off avoided and fees.',
-    steps: { 'Read the report': ['Read the five headline numbers, results by tool and the fees table. Export the table as CSV.'] },
+    purpose: 'What clearance sales achieved and what they cost.',
+    steps: { 'Read the report': ['Choose the dates (the start is this financial year).', 'See which tool cleared the most, and use it again.', 'Download the fees as **CSV**.'] },
   },
 
-  // ── Grow: Leads ──
+  // ── Grow: leads ──
   'V-27': {
-    purpose:
-      'Farmers who want to talk about your products book a sales call in the FarmX app. Each booking becomes a lead here, scored and timed.',
+    purpose: 'Farmers who want to talk about your products book a call in the FarmX app. Each one becomes a lead here.',
     steps: {
       'Work the queue': [
-        'Leads are sorted by score, then slot. Filter by status (new, acknowledged, breaching, escalated), rep, product or territory.',
-        'Open a lead card: farm band, product, enquiry, score reasons, consent and timeline.',
-        'Click **Acknowledge** within **2 working hours**. This stops the SLA clock.',
-        'Assign a rep if needed.',
-        'Export today\'s list (CSV/PDF) and switch the daily digest email on or off.',
+        'Click the lead at the top: it has the best score.',
+        'Read the question and click **Acknowledge** within **2 working hours**. The clock stops.',
+        'Choose a **Rep** and click **Assign** (or **Reassign**).',
+        'Click **Call** at the booked time, or **Assisted order** when the farmer wants to buy.',
       ],
     },
-    tips: ['Also open to the **Field rep** role.'],
+    tips: ['The **Field Executive** role can open Leads too.'],
     links: [
-      ['Admin › Marketplace › Sales Calls & Quotes › Lead Desk', 'FarmX watches all leads and can reassign them.'],
-      ['Admin › Marketplace › Sales Calls & Quotes › Lead SLA Board', 'Breaching and escalated leads are tracked here.'],
+      ['Admin › Marketplace › Sales Calls & Quotes › Lead Desk', 'FarmX sees all leads and can give them to someone else.'],
+      ['Admin › Marketplace › Sales Calls & Quotes › Lead SLA Board', 'Late leads go to the FarmX Sales Lead Desk.'],
     ],
   },
   'V-28a': {
-    purpose: 'Call the farmer through FarmX and record the result.',
+    purpose: 'Call the farmer and write down the result.',
     steps: {
       'Make the call': [
-        'Click **Start call**. The call goes through FarmX, so the farmer\'s number stays private; only the assigned rep can reveal it, and that is recorded.',
-        'Watch the call state, timer and escalation ladder.',
-        'After the call, choose one of the **seven dispositions** and type notes. The call cannot be closed without a disposition.',
+        'Click **Show number and start call**. The number shows only to the person the lead is assigned to, after it was acknowledged.',
+        'Call from your own phone. The timer runs on the screen.',
+        'Pick the result: Converted, Follow-up booked, Needs a sample, Needs a vet, Price objection, Not reachable or Not a fit.',
+        'Type your notes and click **Save and close the call**.',
       ],
     },
+    warns: ['Every look at a farmer\'s number is recorded. Use it only for this lead.', 'A call cannot be closed without a result.'],
+    links: [['Admin › Marketplace › Sales Calls & Quotes › Lead Desk', 'The result and notes show there at once.']],
   },
   'V-28b': {
-    purpose: 'Place an order for the farmer during or after the call.',
+    purpose: 'Place the order for the farmer while you talk.',
     steps: {
-      'Place an assisted order': [
-        'Type the quantity. The price comes from FarmX\'s locked tier (staircase); there is no price or discount box.',
-        'Check the Rx cover, the delivery node and the window.',
-        'Click **Send OTP**. The farmer reads the code to you; type it and confirm.',
-        'FarmX creates the order and sends the farmer a UPI payment link. The lead becomes **Converted**. Orders are prepaid only.',
+      'Place an order': [
+        'Type the quantity. The price step is chosen by itself; there is no price or discount field.',
+        'Click **Check price, Rx and delivery** and tell the farmer the total and delivery time.',
+        'Click **Send OTP to the farmer**. The farmer reads you the code.',
+        'Type it and click **Confirm order**. The farmer gets a UPI link to pay, and the lead becomes **Converted**.',
       ],
     },
-    links: [['Admin › Marketplace › Orders', 'The order appears with FarmX like any app order.']],
+    tips: ['Assisted orders are prepaid only.'],
+    links: [
+      ['Admin › Marketplace › Orders', 'The order shows here like any app order.'],
+      ['Warehouse Panel › Order Fulfilment › New Orders', 'The warehouse picks and sends it.'],
+    ],
   },
   'V-29a': {
-    purpose: 'How leads turn into orders, per rep.',
-    steps: {
-      'Read the funnel': [
-        'Choose month, rep, territory and product.',
-        'Read leads by stage, the per-rep table (acknowledged in SLA, converted, SLA rate) and the disposition mix.',
-      ],
-    },
-    links: [['Admin › Marketplace › Sales Calls & Quotes › Lead Results', 'The same results on the FarmX side.']],
+    purpose: 'How many enquiries become orders, and how fast each person answers.',
+    steps: { 'Read the funnel': ['Choose the month, and one person, territory or product if you like.', 'Look for the stage where most leads stop.', 'In **Per rep**, a low **SLA rate** means leads are answered too late.'] },
+    links: [['Admin › Marketplace › Sales Calls & Quotes › Lead Results', 'The same results for FarmX.']],
   },
   'V-29b': {
-    purpose: 'When farmers can book your reps, leave, and disputes about leads.',
+    purpose: 'When farmers can book your people, leave days, and leads you do not agree with.',
     steps: {
-      'Manage availability and disputes': [
-        'Read the weekly view per rep: open slots, call types, daily cap.',
-        'Block leave dates: leads go to the mapped back-up rep.',
-        'To dispute a lead (wrong product, fake, duplicate), click **Raise dispute** and give the reason.',
-      ],
+      'Block leave': ['Choose the person and the first and last day.', 'Click **Block these dates**. New leads go to the back-up.'],
+      'Dispute a lead': ['Click **Raise dispute**.', 'Choose the lead and the reason, write what happened and send it.'],
     },
-    links: [['Admin › Marketplace › Sales Calls & Quotes › Lead Disputes', 'The FarmX Sales Lead Desk decides each dispute.']],
+    links: [['Admin › Marketplace › Sales Calls & Quotes › Lead Disputes', 'The FarmX Sales Lead Desk accepts or rejects each dispute.']],
   },
 
   // ── Account ──
   'V-12b': {
-    purpose: 'Download standard reports and email them on a schedule.',
+    purpose: 'Download reports, or have them emailed to you.',
     steps: {
-      'Export a report': [
-        'Pick a report and click **Export** (XLSX or PDF).',
-        'The file is made in the background; the download link works for 24 hours.',
-      ],
-      'Schedule a report': [
-        'Click **New schedule**. Choose the report, frequency and recipients. Recipients must be portal users or on your company email domain (up to 20).',
-        'Edit or delete schedules from the list. A bounced email is flagged.',
-      ],
+      'Download a report': ['Click **XLSX** or **PDF** next to it. It covers the last 30 days, or the last full month for the settlement statement and deductions.', 'The file is made in the background. Open it under **Your exports** within 24 hours.'],
+      'Email a report': ['Click **New schedule**.', 'Choose the report, how often (daily, weekly, monthly) and the format.', 'Type one email per line, up to 10. Each must be a portal user or use your company\'s email domain.', 'Click **Save schedule**. The pencil changes it; the bin deletes it.'],
     },
   },
   'V-13b': {
-    purpose: 'All your licences and certificates in one place, with expiry warnings and what depends on each.',
-    steps: {
-      'Renew a licence': [
-        'Read the timeline: licences expiring in 90, 60 and 30 days.',
-        'In the table, see each licence\'s band and the listings and ads that depend on it.',
-        'Click **Renew**, upload the new licence and send. FarmX verifies it.',
-      ],
-    },
-    warns: [
-      'When a licence expires, the listings and ads of that category are suspended and new quotations, POs and dispatches for it are blocked. Stock already received can still be sold.',
-    ],
+    purpose: 'All your licences, when they end, and what stops if they do.',
+    steps: { 'Renew a licence': ['Renew it with the office in good time. This screen warns you 90, 60 and 30 days before.', 'Click **Upload renewal** and pick the new file.', '**Renewal with FarmX** means it is being checked. If it was not accepted, read why and click **Upload again**.'] },
+    warns: ['When a licence ends, the products and ads that need it stop, and new quotations and orders for them are blocked.'],
     links: [
-      ['Admin › Marketplace › Vendors › Licences', 'Staff enter licence details and **Verify** or **Reject** your renewal (a second person checks).'],
-      ['Admin › Marketplace › Vendors › Profiles › Registry checks', 'FarmX records monthly GST / MCA / drug-licence checks; you see the results here.'],
-      ['Admin › Marketplace › Products › Listing suspensions', 'Staff lift suspensions after renewal.'],
+      ['Admin › Marketplace › Vendors › Licences', 'One person enters the new details, a second one verifies them.'],
+      ['Admin › Marketplace › Vendors › Profiles', 'FarmX records the monthly registry checks.'],
+      ['Admin › Marketplace › Products › Listing suspensions', 'Staff put stopped products back on sale after the renewal.'],
     ],
   },
   'V-04a': {
-    purpose: 'Your agreements with FarmX (exclusivity, distribution, consignment): read, accept, and download them.',
+    purpose: 'Your contracts with FarmX: exclusivity, distribution and consignment.',
     steps: {
       'Accept an agreement': [
-        'Open a card marked **Waiting for you**.',
-        'Read the document; risk clauses are highlighted and rates are dated.',
-        'Tick the risk-clause box, click **Send code** and type the code sent to your verified mobile. Click **Accept** (or **Decline**).',
-        'FarmX countersigns. The card becomes **Active**.',
-        'Click **Download PDF** for the copy with the acceptance and countersign record.',
+        'Click the card **Waiting for your acceptance**.',
+        'Read the text, above all the highlighted risk clause, and check the rates.',
+        'Tick the box and click **Send code to my mobile**.',
+        'Type the code and click **Accept agreement**. FarmX signs next; then the card turns **Active**.',
       ],
+      'Do not agree?': ['Click **Decline this agreement** and write why. FarmX will contact you.'],
     },
-    tips: ['You get reminders 60 and 30 days before an agreement expires.'],
-    links: [['Admin › Marketplace › Vendors › Agreements', 'Staff **Send to vendor**, **Countersign**, **Withdraw** or **Terminate** agreements.']],
+    tips: ['FarmX reminds you 60 and 30 days before an agreement ends.', 'The rates here fill your rate card in Purchase orders.'],
+    links: [['Admin › Marketplace › Vendors › Agreements', 'Staff send, countersign, withdraw or end agreements.']],
   },
   'V-04b': {
-    purpose: 'Send FarmX your product data in a file. FarmX uses it to create the product pages you then check in Catalogue check.',
+    purpose: 'Send the facts of your products in one file. FarmX builds the product pages from it.',
     steps: {
-      'Upload product data': [
-        'Download the **template** and the **Listing Guide**.',
-        'Fill one row per product as the Listing Guide says. Price columns are ignored.',
-        'Upload the file (CSV or XLSX, up to 2 MB).',
-        'Open the upload in **Upload history**. Rows are checked one by one: good rows go ahead, rows with errors wait.',
-        'Fix a waiting row\'s fields on screen and click **Re-validate**.',
+      'Send a product file': [
+        'Click **Template** and **Listing Guide** to download both.',
+        'Fill one row for each pack size, as the Listing Guide says.',
+        'Click **Upload product file**. XLSX or CSV, up to 2 MB and 2,000 rows.',
+        'Click the file in **Upload history** to see its rows. Good rows go to FarmX at once.',
       ],
+      'Fix a row': ['Click **Fix** on a waiting row.', 'Correct the red fields and click **Save and validate**.'],
     },
-    links: [['Admin › Marketplace › Vendors › Product Info', 'Staff **Approve all good rows**, or approve/reject rows one by one.']],
+    tips: ['Price columns are ignored: FarmX sets the prices.'],
+    links: [['Admin › Marketplace › Vendors › Product Info', 'Staff approve or reject each good row, then build the product page.']],
   },
   'V-12a': {
-    purpose: 'Damage to your goods found by FarmX (at receiving, in storage or on the way), and your decision on it.',
+    purpose: 'Goods of yours that were found damaged, who pays, and your decision.',
     steps: {
       'Handle an incident': [
-        'Filter by status. **Awaiting election** needs you.',
-        'Open the evidence: GPS- and time-stamped photos, logger readings and who captured them.',
-        'Check responsibility and the effect on your settlement.',
-        'Choose **Return** or **Certified destruction**.',
+        'Click an incident that says **Waiting for your choice**.',
+        'Read the note, **Responsibility** and **Settlement effect**. You pay only when the vendor is responsible.',
+        'Click **Return** or **Certified destruction** and confirm.',
       ],
     },
+    warns: ['The choice cannot be changed afterwards.'],
     links: [
-      ['Admin › Marketplace › Vendors › Damage incidents', 'Warehouse staff raise incidents (DMG-…) with evidence.'],
-      ['Admin › Marketplace › Vendors › Dispositions', 'Staff carry out your choice: return to vendor or write-off.'],
+      ['Warehouse Panel › Inbound Operations › Damage & Variance', 'Staff record the damage when the goods arrive.'],
+      ['Admin › Marketplace › Vendors › Damage incidents', 'Staff decide who is responsible and see your choice.'],
+      ['Admin › Marketplace › Vendors › Dispositions', 'The return or destruction is carried out and documented.'],
     ],
   },
   'V-13a': {
-    purpose: 'How FarmX rates you each month on seven measures, and what to fix.',
-    steps: {
-      'Read the scorecard': [
-        'Each tile shows a measure, its value, the target and a 6-month trend. Below-target measures are highlighted.',
-        'Read your overall grade and the **What to fix** list.',
-      ],
-    },
+    purpose: 'How FarmX rates your service each month.',
+    steps: { 'Improve your grade': ['Look at the red measures.', 'Read **What to fix** and click **Open** to go to the right screen.', 'A new grade comes every month. The first one comes after your first full month of deliveries.'] },
     links: [
-      ['Admin › Marketplace › Vendors › Scorecards', 'Built monthly from warehouse data; staff can re-run a month.'],
-      ['Admin › Buying › Receiving & Bills › Vendor Scorecard', 'Receiving results feed the scorecard.'],
+      ['Warehouse Panel › Inbound Operations › Vendor Debit Notes & Scorecard', 'Delivery, variance and quality results come from receiving.'],
+      ['Admin › Marketplace › Vendors › Scorecards', 'The monthly grades of all vendors.'],
     ],
   },
   'V-14a': {
-    purpose: 'Who in your company can use the portal and with which role.',
+    purpose: 'Who in your company may use the portal, and with which role.',
     steps: {
-      'Invite a user': [
-        'Click **Invite**. Type name, email and mobile, and pick one of the four roles.',
-        'The person gets an email to accept the invite and set up their password and 2-step code.',
-      ],
-      'Change or remove a user': [
-        'Change a role, or activate / deactivate a user, from their row.',
-        'Click **Remove**: their sessions end and their report schedules stop.',
-      ],
+      'Invite a colleague': ['Click **Invite**.', 'Type full name, work email and mobile (for sign-in codes), and choose a role.', 'Click **Send invitation**. They get an email and set up 2-step sign-in.'],
+      'Change or remove someone': ['Pick a new role in their row, or click **Deactivate** to stop access for a while.', 'The bin removes them: they are signed out at once and their report schedules stop.'],
     },
-    warns: ['The last Vendor Administrator cannot be removed or demoted.'],
-    links: [['Admin › Marketplace › Vendors › Profiles', 'FarmX invites your first Vendor Administrator (**Invite Vendor Admin**) and can suspend or reactivate the company.']],
+    warns: ['Removing a person cannot be undone.', 'Your company always needs one Vendor Administrator: the last one cannot be removed.'],
+    links: [['Admin › Marketplace › Vendors › Profiles', 'FarmX invites your first Vendor Administrator and can suspend or reopen the company.']],
   },
   'V-14b': {
-    purpose: 'Set when each sales rep can take calls, so farmers can book them.',
+    purpose: 'The hours when farmers can book a call or farm visit with your field executives.',
     steps: {
-      'Set availability': [
-        'Pick the week and rep.',
-        'In the editor, set 30-minute windows, call types, covered pin codes and the daily cap.',
-        'Block leave: leads go to the back-up rep.',
+      'Set the hours': [
+        'First invite the person with the **Field Executive** role in Team & roles.',
+        'Click **Availability** next to their name.',
+        'Set the times for each weekday in steps of 30 minutes. **+ Window** adds a second block.',
+        'Choose the call types, type the pin codes they cover, the **Daily cap** and a **Back-up rep**.',
+        'Click **Save availability**.',
       ],
     },
-    tips: ['Farmers can book the first 3 working days ahead.'],
-    links: [['Admin › Marketplace › Sales Calls & Quotes › Slots', 'Farmers book in these slots from the FarmX app.']],
+    tips: ['Leave days are blocked in Leads › Availability & disputes.'],
+    links: [['Admin › Marketplace › Sales Calls & Quotes › Slots', 'Farmers book these times in the FarmX app.']],
   },
 };
 
-/** Roles of CRD §20.2 as the portal names them. */
+/** Roles (CRD §20.2) as the portal names them. */
 export const ROLES = [
   ['admin', 'Vendor Administrator', 'Everything: money, supply, catalogue, agreements, team, ads and leads.'],
   ['marketing', 'Marketing', 'Ads: booking, Creative Studio, campaigns, wallet, performance.'],
-  ['viewer', 'Viewer', 'Live inventory only (look, export, report a discrepancy).'],
-  ['field', 'Field rep', 'Leads: queue, calls, assisted orders. Also the Android field app.'],
+  ['viewer', 'Viewer', 'Live inventory only, and only to look: every button that saves, sends or downloads is off.'],
+  ['field', 'Field Executive', 'Leads: queue, calls, assisted orders.'],
 ];
 
 export const GLOSSARY = [
   ['ASN', 'Advance shipping notice: your dispatch, as the warehouse sees it before the truck arrives.'],
-  ['Consignment', 'Goods FarmX received from you on one receipt (GRN).'],
-  ['FEFO', 'First expiry, first out: FarmX picks the batch that expires first.'],
+  ['Batch', 'Units made together, with one expiry date.'],
+  ['Consignment', 'Goods that FarmX received from you on one receipt (GRN).'],
+  ['Creative', 'The picture or video of an ad, with its text.'],
+  ['E-way bill', 'The government document for moving goods worth ₹50,000 or more.'],
+  ['GMV', 'The value of the goods sold.'],
+  ['Grace days', 'Extra days after day 180 before storage is charged.'],
   ['GRN', 'Goods received note: what FarmX counted and accepted at the warehouse.'],
-  ['Guardrail', 'The agreed range of discount you may offer without extra approval.'],
-  ['JIT', 'Just in time: goods bought when needed, not stocked for long.'],
-  ['Ladder', 'Discount steps (tiers) that apply as a batch gets closer to expiry.'],
+  ['Guardrail (band)', 'The range of discount you agreed with FarmX.'],
+  ['Ladder', 'Discount steps (tiers 1, 2, 3) that start as a batch gets closer to expiry.'],
+  ['Mandal', 'A part of a district.'],
   ['Node', 'A FarmX warehouse or depot.'],
-  ['PO', 'Purchase order: FarmX\'s order to you.'],
-  ['ROAS', 'Return on ad spend: sales from ads ÷ ad spend.'],
-  ['SLA', 'Service level: the time you have to act (for leads, 2 working hours).'],
+  ['Off-take', 'Units sold in a period, for example per week.'],
+  ['PO', 'Purchase order: the order of FarmX to you.'],
+  ['ROAS', 'Return on ad spend: sales from ads divided by what the ads cost.'],
+  ['SKU', 'One product in one pack size.'],
+  ['SLA', 'The time you have to act (for a lead: 2 working hours).'],
   ['SOR', 'Sale or return: FarmX pays for what sells; unsold stock can come back to you.'],
-  ['TDS / TCS', 'Taxes FarmX deducts or collects under Indian tax law, shown on payouts and statements.'],
-  ['Three-way match', 'PO vs goods received vs your invoice, line by line.'],
+  ['TDS / TCS', 'Taxes deducted or collected under Indian tax law.'],
+  ['Three-way match', 'PO against goods received against your invoice, line by line.'],
+  ['UTR', 'The bank\'s reference number of a transfer.'],
+  ['Write-off', 'Stock that can no longer be sold: a loss.'],
 ];
-
-/** Where the design text of screens.ts differs from what was built: `code::section title` → better text. */
-export const PART_FIX = {
-  'V-01a::5-step stepper and draft': { shows: 'Steps: Company, Contact, Categories, Signatory, Documents. The draft is saved; a resume link can be emailed (valid 72 hours).' },
-  'V-01a::Company and contact form': { shows: 'Company name, registered address, company email, GSTIN; contact full name, email, mobile.', rules: 'A GSTIN that is already registered sends you to sign in.' },
-  'V-01a::Aadhaar OTP': { title: 'Authorised signatory', shows: 'Signatory name, last 4 digits of their Aadhaar, and the one-time code sent to the mobile. Only the last 4 digits are kept.', rules: '' },
-  'V-01a::"FarmX creates and prices every item" notice': { shows: 'Reminder: you supply product facts and documents; FarmX sets listing and selling prices.' },
-  'V-01b::Mandatory document checklist': { shows: 'Certificate of Incorporation (CIN), GST certificate, PAN, TAN, and a licence where your categories need one. FarmX staff type and check the numbers.', rules: 'Submit stays off until every mandatory document is in.' },
-  'V-02a::Registry checks': { shows: 'CIN (MCA), GSTIN (GST portal) and licence checks recorded by FarmX staff, with result, source and date.' },
-  'C-01::Two-step code': { shows: 'Authenticator code (6 digits), or a code by SMS to your registered mobile.' },
-  'V-04a::Accept with mobile OTP': { rules: 'Tick the risk clause first; FarmX countersigns after you accept.' },
-  'V-23a::Discount slider with guardrail band': { rules: 'Every flash sale is approved by FarmX before it starts.' },
-};

@@ -120,11 +120,11 @@
     ]
   },
   "V-08": {
-    "route": "/inventory",
+    "route": "/inventory?node=N1",
     "headings": [
       "Nodes",
       "Bin map",
-      "Bin",
+      "Bin A1-S3",
       "Stock by batch"
     ]
   },
@@ -339,7 +339,7 @@
   "V-28b": {
     "route": "/leads/LD2/order",
     "headings": [
-      "ND Lasota Vaccine 50 kg bag",
+      "Broiler Starter Crumble 50 kg bag",
       "Farmer confirms"
     ]
   },
@@ -471,5 +471,10 @@
     "route": "/reps",
     "headings": [],
     "caption": "The Availability window of one field executive."
+  },
+  "V-06b--dispatch": {
+    "route": "/purchasing/po/PO-READY",
+    "headings": [],
+    "caption": "The dispatch form: open once every needed paper is uploaded."
   }
 }

@@ -46,8 +46,7 @@ export function DamageElection({ damage, onDone }: { damage: DamageCase | null; 
       <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/8 p-3 text-sm">
         <PackageX className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
         <p>
-          {formatNumber(damage.units)} units arrived damaged. Choose what happens to them; the cost is yours
-          (BL-17).
+          {formatNumber(damage.units)} units arrived damaged. Choose what happens to them; the cost is yours.
         </p>
       </div>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">

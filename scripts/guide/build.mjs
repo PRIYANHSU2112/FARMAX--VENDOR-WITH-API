@@ -12,7 +12,7 @@ import { chromium } from '../../../admin-panel/node_modules/playwright/index.mjs
 
 import { SCREENS } from '../../src/config/screens.ts';
 
-import { CHAPTERS, GLOSSARY, PART_FIX, REACH, ROLES, TEXT } from './content.mjs';
+import { CHAPTERS, GLOSSARY, PARTS, REACH, ROLES, TEXT } from './content.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const OUT = join(ROOT, 'docs', 'guide');
@@ -31,9 +31,6 @@ const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const num = (k, cls = 'n') => `<span class="${cls}">${k}</span>`;
 const ul = (items) => (items.length ? `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>` : '');
 const ol = (items) => `<ol>${items.map((i) => `<li>${i}</li>`).join('')}</ol>`;
-const human = (s) => esc(s.replace(/\s*->\s*/g, ' → ').replace(/\s*-\s*>\s*/g, ' → '));
-/** Rules in screens.ts written for developers, not vendors. */
-const DEV_RULE = /documented|endpoint|Future|instruction|Auto-approve|Draft autosave|Count source/i;
 
 /** Width and height of a JPEG (SOF marker). */
 function jpegSize(buf) {
@@ -66,37 +63,19 @@ function figure(name, caption) {
 
 function partsHtml(s) {
   const heads = shots[s.code]?.headings ?? [];
-  const used = new Set();
-  const rows = heads.map((h, i) => {
-    const def = s.sections.find((x) => !used.has(x) && x.title.toLowerCase() === h.toLowerCase());
-    if (def) used.add(def);
-    return partRow(num(i + 1), h, def, s.code);
-  });
-  const rest = s.sections.filter((x) => !used.has(x) && x.kind !== 'shell');
-  const restRows = rest.map((x) => partRow('•', x.title, x, s.code));
-  if (rows.length === 0 && restRows.length === 0) return '';
-  return `<h3>Parts of this screen</h3>
-${rows.length ? '<p>The numbers match the red boxes in the picture.</p>' : ''}
-<table class="parts"><tr><th></th><th>Part</th><th>What it shows and how it behaves</th></tr>${rows.join('')}${
-    restRows.length ? `<tr><td colspan="3" class="sub">${rows.length ? 'Also on this screen when it applies (not in the picture):' : 'Parts of this screen:'}</td></tr>${restRows.join('')}` : ''
-  }</table>`;
-}
-
-function partRow(n, title, raw, code) {
-  const fix = raw ? PART_FIX[`${code}::${raw.title}`] : undefined;
-  const def = raw && { ...raw, ...fix };
-  if (fix?.title) title = fix.title;
-  const bits = [];
-  if (def?.shows) bits.push(human(def.shows));
-  if (def?.filters) bits.push(`<i>Filters:</i> ${human(def.filters)}`);
-  if (def?.rules && !DEV_RULE.test(def.rules)) bits.push(`<i>Rule:</i> ${human(def.rules)}`);
-  return `<tr><td>${n}</td><td><b>${esc(title)}</b></td><td>${bits.join('<br>') || '—'}</td></tr>`;
+  if (heads.length === 0) return '';
+  const texts = PARTS[s.code] ?? [];
+  if (texts.length !== heads.length) throw new Error(`${s.code}: ${heads.length} boxes in the picture, ${texts.length} texts in PARTS`);
+  return `<h3>Parts of this screen</h3><p class="lead">The numbers match the red boxes in the picture.</p>
+<table class="parts"><thead><tr><th></th><th>Part</th><th>What it shows</th></tr></thead>${heads
+    .map((h, i) => `<tr><td>${num(i + 1)}</td><td><b>${esc(h)}</b></td><td>${md(texts[i])}</td></tr>`)
+    .join('')}</table>`;
 }
 
 function linksHtml(t) {
   if (!t?.links?.length) return '';
   const rows = t.links.map(([where, what]) => `<tr><td><b>${esc(where)}</b></td><td>${md(what)}</td></tr>`);
-  return `<h3>Linked with FarmX (admin panel and warehouse)</h3><table class="links"><tr><th>FarmX page</th><th>What FarmX does there</th></tr>${rows.join('')}</table>`;
+  return `<h3>Linked with FarmX (admin panel and warehouse)</h3><table class="links"><thead><tr><th>FarmX page</th><th>What FarmX does there</th></tr></thead>${rows.join('')}</table>`;
 }
 
 function who(s) {
@@ -111,7 +90,7 @@ function screenHtml(code, crumb, where) {
   const steps = Object.entries(t.steps ?? {}).map(([title, st]) => `<h3>${esc(title)}</h3>${ol(st.map(md))}`);
   const extra = Object.keys(shots)
     .filter((k) => k.startsWith(`${code}--`))
-    .map((k) => figure(k, `${s.title}: ${k.split('--')[1]}`));
+    .map((k) => figure(k, shots[k].caption ?? s.title));
   return `<div class="crumb">${crumb}</div><h2>${esc(s.title)}</h2>
 <table class="meta"><tr><td>What it is for</td><td>${md(t.purpose ?? '')}</td></tr>
 <tr><td>Who can use it</td><td>${who(s)}</td></tr>
@@ -120,10 +99,10 @@ ${s.route && !s.route.includes(':') ? `<tr><td>Address</td><td><span class="key"
 ${figure(code, s.title)}
 ${partsHtml(s)}
 ${steps.length ? `<h2 class="small">How to use it</h2>${steps.join('')}` : ''}
-${extra.join('')}
 ${(t.tips ?? []).map((x) => `<div class="tip">${md(x)}</div>`).join('')}
 ${(t.warns ?? []).map((x) => `<div class="warn">${md(x)}</div>`).join('')}
-${linksHtml(t)}`;
+${linksHtml(t)}
+${extra.length ? `<h3>More pictures of this screen</h3><div class="extra">${extra.join('')}</div>` : ''}`;
 }
 
 // ── Sections ──
@@ -141,45 +120,44 @@ add(
     '<b>Vendor Administrators</b>: read all of it.',
     '<b>Marketing</b> users: Getting started, then Book Ad Slot and Creative Studio.',
     '<b>Viewers</b>: Getting started, then Live inventory.',
-    '<b>Field reps</b>: Getting started, then Leads.',
+    '<b>Field Executives</b>: Getting started, then Leads.',
   ])}
 <h3>How to read the pictures</h3>${ul([
     `${num(1)} <b>Red numbered boxes</b> mark the parts of a screen. The table under each picture explains each number.`,
     `${num('A', 'n blue')} <b>Blue letters</b> mark the sidebar and the top bar.`,
-    'Pictures come from the live portal of a real vendor account. Email addresses, phone numbers, PAN and GSTIN are partly hidden (•••). Your numbers will differ.',
-    'An empty list in a picture only means that account had no data of that kind yet.',
+    'The pictures show the real portal screens filled with <b>sample data</b> of a made-up company, Harvest Line Agro. No real vendor, farmer, price or payment is shown. Your own numbers will differ.',
+    'The portal starts with a dark look. The pictures use the light look because it prints better. The moon / sun button in the top bar switches it.',
   ])}
 <h3>How each screen is explained</h3>${ul([
     '<b>What it is for</b>, <b>who can use it</b> and <b>where to find it</b>.',
-    '<b>Parts of this screen</b>: what every box shows, its filters and rules.',
+    '<b>Parts of this screen</b>: what every box shows and its filters.',
     '<b>How to use it</b>: step by step, including what to type in each form.',
-    '<b>Linked with FarmX</b>: the page in the FarmX admin panel or warehouse where staff see or act on the same thing, so you know who handles what next.',
+    '<b>Linked with FarmX</b>: the page in the FarmX admin panel (<b>Admin</b>) or the FarmX warehouse app (<b>Warehouse Panel</b>) where staff see or act on the same thing, so you know who handles it next.',
   ])}
 <div class="tip">Words like SOR, GRN, ASN and ladder are explained in the Glossary on page ${pageOf('glossary')}.</div>`,
 );
 
 const FLOW = [
-  ['Apply and upload documents', 'Apply page (no account)', 'Marketplace › Vendors › Applications: review, KYC, registry checks, approve', 'Company set up; first Vendor Administrator invited'],
-  ['Sign in the first time', 'Accept invite / First sign-in', '—', 'Your password, 2-step code, Listing Guide accepted'],
-  ['Accept the agreement', 'Account › Agreements', 'Marketplace › Vendors › Agreements: send, countersign', 'Active agreement and locked rate card'],
-  ['Send product information', 'Account › Product information', 'Marketplace › Vendors › Product Info: approve rows; Products: create pages and prices', 'Items ready for your check'],
-  ['Check the catalogue', 'Catalogue check', 'Marketplace › Vendors › Catalogue corrections / Catalogue checks', 'Items live in the farmer app'],
-  ['Quote and get a PO', 'Purchase orders', 'Buying › Purchase Orders › Vendor Price Quotes, Waiting Approval', 'Approved purchase order'],
-  ['Upload papers and dispatch', 'Purchase orders › PO detail', 'Warehouse › Gate Entry (shipping notice, papers); Buying › Receiving & Bills › Receiving', 'Goods received (GRN) → consignment'],
-  ['Watch stock and expiry', 'Consignments, Live inventory, Expiry, Damaged goods', 'Stock › Batches & Expiry; Marketplace › Vendors › Damage incidents', 'Stock sold first-expiry-first; damage decided'],
-  ['Get paid', 'Settlements', 'Money › Vendor Payouts: payout runs, invoices, deductions', 'Money in your bank, monthly statement'],
-  ['Grow sales', 'Book Ad Slot, Liquidation, Leads', 'Engagement › Ads › Review Queue; Marketplace › Vendors › Liquidation; Sales Calls & Quotes › Lead Desk', 'Ads live, clearance offers live, leads converted'],
+  ['Apply and upload documents', 'Apply page (no account needed)', 'Admin: Marketplace › Vendors › Applications (check papers, approve)', 'Company set up; first Vendor Administrator invited'],
+  ['Sign in the first time', 'Accept invitation / First sign-in', '—', '2-step sign-in, your password, Listing Guide accepted'],
+  ['Accept the agreement', 'Account › Agreements', 'Admin: Marketplace › Vendors › Agreements (send, countersign)', 'Active agreement and locked rate card'],
+  ['Send product information', 'Account › Product information', 'Admin: Marketplace › Vendors › Product Info (approve rows), Products (pages and prices)', 'Items ready for your check'],
+  ['Check the catalogue', 'Catalogue check', 'Admin: Marketplace › Vendors › Catalogue corrections, Catalogue checks', 'Items live in the farmer app'],
+  ['Quote and get a PO', 'Purchase orders', 'Admin: Buying › Purchase Orders › Vendor Price Quotes, Waiting Approval', 'Approved purchase order'],
+  ['Upload papers and dispatch', 'Purchase orders › open the order', 'Warehouse Panel: Inbound Operations › Review ASN, Gate Entry & Weighbridge, Receiving Queue, GRN & Consignments', 'Goods received (GRN); they show in Consignments'],
+  ['Watch stock and expiry', 'Consignments, Live inventory, Expiry, Damaged goods', 'Warehouse Panel: Inventory Management, Quality & Compliance › Quarantine & Expiry. Admin: Marketplace › Vendors › Damage incidents', 'Oldest stock is sold first; damage is decided'],
+  ['Get paid', 'Settlements', 'Admin: Money › Vendor Payouts (runs, invoices, deductions)', 'Money in your bank, monthly statement'],
+  ['Grow sales', 'Book Ad Slot, Liquidation, Leads', 'Admin: Engagement › Ads › Review Queue; Marketplace › Vendors › Liquidation programmes; Sales Calls & Quotes › Lead Desk', 'Ads live, clearance offers live, leads converted'],
 ];
 add(
   'flow',
   'How working with FarmX flows',
   1,
   `<h1>How working with FarmX flows</h1>
-<p>From application to payment, each step has a screen for you in the Vendor Portal and a page for FarmX staff in the admin panel (the warehouse team uses the Warehouse, Stock and Buying parts of it). You act; FarmX checks or approves; you get a notification (bell) and the next step opens.</p>
-<table class="flow"><tr><th>#</th><th>Step</th><th>You (Vendor Portal)</th><th>FarmX (admin panel / warehouse)</th><th>Result</th></tr>${FLOW.map(
+<p>From application to payment, each step has a screen for you in the Vendor Portal and a page for FarmX staff. Head office works in the <b>FarmX admin panel</b>; the warehouse team works in the <b>Warehouse Panel</b>. You act, a person at FarmX checks it by hand (allow some time), you get a message (bell), and the next step opens.</p>
+<table class="flow"><tr><th>#</th><th>Step</th><th>You (Vendor Portal)</th><th>FarmX (admin panel or Warehouse Panel)</th><th>Result</th></tr>${FLOW.map(
     (r, i) => `<tr><td>${num(i + 1)}</td><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`,
-  ).join('')}</table>
-<div class="tip">FarmX staff approve by hand everywhere: nothing you send is approved automatically. The person who enters a check is never the one who approves it.</div>`,
+  ).join('')}</table>`,
 );
 
 const roleRows = CHAPTERS.map((c) => {
@@ -194,14 +172,14 @@ add(
 <p>Every user has one of four fixed roles. The sidebar shows only what the role may open. A Vendor Administrator gives roles in <b>Team & roles</b>.</p>
 <table class="links"><tr><th>Role</th><th>For</th></tr>${ROLES.map(([, n, d]) => `<tr><td><b>${esc(n)}</b></td><td>${esc(d)}</td></tr>`).join('')}</table>
 <h3>Access by sidebar item</h3>
-<table class="parts"><tr><th>Sidebar item</th>${ROLES.map(([, n]) => `<th class="c">${esc(n)}</th>`).join('')}</tr>${roleRows.join('')}</table>`,
+<table class="access"><tr><th>Sidebar item</th>${ROLES.map(([, n]) => `<th class="c">${esc(n)}</th>`).join('')}</tr>${roleRows.join('')}</table>`,
 );
 
 // Getting started
 add('start', 'Part 1. Getting started', 1, `<div class="part">Part 1</div><h1>Getting started</h1><p>Signing in, the first sign-in, and the parts every screen shares.</p>`);
 add('C-01', 'Sign in', 2, screenHtml('C-01', 'Getting started', 'Open the portal address. You land here when signed out.'));
 add('C-02', 'Forgot / reset password', 2, screenHtml('C-02', 'Getting started', 'Sign-in page › **Forgot password?**'));
-add('V-02b', 'First sign-in & 2-step setup', 2, screenHtml('V-02b', 'Getting started', 'Opens by itself the first time you sign in, or from the invite email.'));
+add('V-02b', screen('V-02b').title, 2, screenHtml('V-02b', 'Getting started', 'Opens by itself the first time you sign in, or from the invite email.'));
 add(
   'C-03',
   'The screen layout: sidebar and top bar',
@@ -213,7 +191,8 @@ ${figure('C-03', 'A: sidebar menu. B: top bar.')}
     '<b>Main menu</b>: Home, Catalogue check, Purchase orders, Consignments, Live inventory, Settlements, Expiry, Demand.',
     '<b>Grow</b>: Book Ad Slot, Creative Studio, Liquidation, Leads.',
     '<b>Account</b>: Reports, Licences, Agreements, Product information, Damaged goods, Scorecard, Team & roles, Rep availability.',
-    'The arrow button at the top folds the sidebar to icons. On a phone, the menu opens from the ☰ button.',
+    'Your name at the bottom opens your account: role, 2-step status, what you may open, and <b>Sign out</b>.',
+    '<b>Collapse</b> at the very bottom folds the sidebar to icons. On a phone, the menu opens from the ☰ button.',
   ])}
 <h3>The top bar (B)</h3>${ol(TEXT['C-03'].steps['Use the top bar'].map(md))}
 ${figure('C-03--search', 'Search: type a number or a name.')}
@@ -258,23 +237,14 @@ const mapRows = [];
 for (const c of CHAPTERS)
   for (const code of c.screens)
     for (const [where, what] of TEXT[code]?.links ?? [])
-      mapRows.push(`<tr><td><b>${esc(screen(code).title)}</b></td><td>${esc(where.replace(/^Admin › /, ''))}</td><td>${md(what)}</td></tr>`);
+      mapRows.push(`<tr><td><b>${esc(screen(code).title)}</b></td><td>${esc(where)}</td><td>${md(what)}</td></tr>`);
 add(
   'map',
   `Part ${part}. Vendor screens and FarmX pages (admin and warehouse)`,
   1,
-  `<div class="part">Part ${part}</div><h1>Vendor screens and FarmX pages</h1>
-<p>What you do in the Vendor Portal is seen and acted on by FarmX staff in the <b>FarmX admin panel</b>. The warehouse team works in the <b>Warehouse</b>, <b>Stock</b> and <b>Buying</b> parts of it; finance in <b>Money</b>; the ads team in <b>Engagement › Ads</b>; the sales desk in <b>Marketplace › Sales Calls & Quotes</b>. You do not need access to the admin panel: this table only tells you who handles your item next.</p>
-<table class="links map"><tr><th>Your screen</th><th>FarmX admin page</th><th>What FarmX does there</th></tr>${mapRows.join('')}</table>`,
-);
-part++;
-
-add(
-  'field',
-  `Part ${part}. Field rep app (Android)`,
-  1,
-  `<div class="part">Part ${part}</div><h1>Field rep app (Android)</h1>
-<p>Field reps also have an Android app (not part of this website) with: a <b>lead inbox</b> (availability toggle, New / Today / Follow-ups, Acknowledge), the <b>lead card</b> with Call / WhatsApp through FarmX, the <b>in-call</b> screen (timer, recording-with-consent, locked price tiers, notes and a required disposition), and <b>assisted order</b> with the customer OTP. It works offline with a cached list. Everything a rep does there shows in the portal's <b>Leads</b> screens.</p>`,
+  `<div class="part top">Part ${part}</div><h1>Vendor screens and FarmX pages</h1>
+<p>FarmX staff see what you do in two apps. <b>Admin</b> is the FarmX admin panel of head office: buying, finance (Money), ads team (Engagement › Ads) and sales desk (Sales Calls & Quotes). <b>Warehouse Panel</b> is the app of the warehouse team: gate, receiving, stock and returns. You do not need access to them: this table only tells you who handles your item next.</p>
+<table class="links map"><thead><tr><th>Your screen</th><th>FarmX page</th><th>What FarmX does there</th></tr></thead>${mapRows.join('')}</table>`,
 );
 part++;
 
@@ -282,25 +252,25 @@ add(
   'help',
   `Part ${part}. Help: messages and common questions`,
   1,
-  `<div class="part">Part ${part}</div><h1>Help: messages and common questions</h1>
+  `<div class="part top">Part ${part}</div><h1>Help: messages and common questions</h1>
 <h3>Messages you may see</h3>
 <table class="links"><tr><th>Message or sign</th><th>What it means and what to do</th></tr>${[
     ['A screen or menu item is missing', 'Your role cannot open it. Ask your Vendor Administrator (Team & roles).'],
-    ['"You do not have permission" on Ads', 'Your company is not linked as an advertiser yet. Ask FarmX (Marketplace › Vendors › Unlinked advertisers).'],
-    ['Signed out suddenly', 'Your session ended (time-out or signed in elsewhere). Sign in again; unsaved form entries are lost.'],
-    ['Yellow banner "node degraded"', 'That warehouse has a problem; FarmX uses the back-up node shown.'],
-    ['A button is greyed out', 'Something must happen first (for example, all papers uploaded, all checks passed). Hover to see why.'],
-    ['Licence expired banner', 'Renew in Account › Licences. Listings, ads and new POs for that category are paused until FarmX verifies the renewal.'],
-    ['"Not enough data" on Demand', 'There is less than a year of sales history; the forecast shows once there is enough.'],
+    ['Ads says you have no permission', 'Your company is not linked as an advertiser yet. Ask FarmX to link it.'],
+    ['Signed out suddenly', 'Your session ended. Sign in again; what you typed but did not save is lost.'],
+    ['Warning sign on a warehouse', 'That warehouse has a problem. Stock counts there may be late.'],
+    ['A button is greyed out', 'Something must happen first (for example, all papers uploaded, or a required field filled). With the Viewer role every such button stays off.'],
+    ['A licence has expired', 'Renew it in Account › Licences. Products, ads and new orders that need it are stopped until FarmX has checked the renewal.'],
+    ['No forecast on Demand', 'The product has less than 52 weeks of sales. The forecast shows once there is enough.'],
     ['A cell shows "—" or is hidden', 'No data yet, or the group is too small to show (fewer than 25 farms) for farmer privacy.'],
   ].map(([a, b]) => `<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td></tr>`).join('')}</table>
 <h3>Common questions</h3>${ul([
     '<b>Can I change a selling price?</b> No. FarmX sets every price. Your agreed purchase rates are in the rate card.',
     '<b>Can I change stock numbers?</b> No. Report a discrepancy in Live inventory; FarmX counts and fixes it.',
-    '<b>When do I get paid?</b> In daily payout runs for settled sales, after deductions and TDS/TCS, once your tax invoice matches. See Settlements.',
+    '<b>When do I get paid?</b> FarmX makes a payout run every day for what was sold, less deductions. A run waits (Held) while its tax invoice does not match. See Settlements.',
     '<b>Who approves my offers and ads?</b> FarmX staff, by hand: Category Manager for clearance offers, the ads team for bookings and creatives.',
     '<b>How do I add a colleague?</b> A Vendor Administrator invites them in Team & roles.',
-    '<b>I lost my phone with the 2-step app.</b> Use the SMS code at sign-in, or ask your Vendor Administrator / FarmX to reset your 2-step setup.',
+    '<b>I lost my phone with the 2-step app.</b> At sign-in, click <b>Text me a code</b> or <b>Use a recovery code</b>. If neither works, ask FarmX to reset your 2-step sign-in.',
   ])}`,
 );
 
@@ -318,11 +288,14 @@ body{font:11.5pt/1.5 'Segoe UI',system-ui,Arial,sans-serif;color:#1f2937;margin:
 section.s{break-before:page}
 h1{font-size:24pt;color:#14532d;margin:0 0 5mm}
 h2{font-size:19pt;color:#14532d;margin:1mm 0 3mm}
-h2.small{font-size:15pt;margin-top:6mm;border-top:2px solid #bbf7d0;padding-top:3mm}
+h2.small{font-size:15pt;margin-top:6mm;border-top:2px solid #bbf7d0;padding-top:3mm;break-after:avoid}
 h3{font-size:13pt;margin:5mm 0 1.5mm;break-after:avoid}
 p{margin:1.5mm 0 2.5mm}
+p.lead{break-after:avoid}
+thead{break-inside:avoid;break-after:avoid}
 .crumb{color:#6b7280;font-size:10pt}
 .part{color:#16a34a;font-size:14pt;font-weight:700;margin-top:55mm}
+.part.top{margin-top:0}
 .key{color:#374151;font-family:Consolas,monospace;font-size:10pt;background:#f3f4f6;padding:0 1.5mm}
 figure{margin:3mm 0 4mm;break-inside:avoid;text-align:center}
 figure img{max-width:100%;max-height:205mm;border:1px solid #d1d5db}
@@ -345,6 +318,8 @@ table.meta td:first-child{width:34mm;background:#f0fdf4;font-weight:600;color:#1
 table.parts td:first-child{width:9mm;text-align:center}
 table.parts td:nth-child(2){width:48mm}
 table.links td:first-child{width:62mm}
+table.access td{padding:1mm 2.2mm}table.access td:first-child{white-space:nowrap}
+.extra img{max-width:150mm;max-height:150mm}
 table.map td:first-child{width:40mm}table.map td:nth-child(2){width:58mm}
 table.flow td:first-child{width:8mm;text-align:center}
 ol,ul{padding-left:6.5mm;margin:1mm 0 2mm}li{margin:.8mm 0}
@@ -367,7 +342,7 @@ const PDF_OPTIONS = {
 };
 
 const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-const cover = `<section class="s cover" id="s-cover"><h1>FarmX Vendor Portal</h1><div class="band"><div style="font-size:20pt;font-weight:700">User guide for vendors</div><div>Every sidebar item, tab and form, step by step, with the matching FarmX admin and warehouse pages</div></div><p>Version of ${today}. Pictures from the live portal.</p><p style="color:#6b7280;font-size:10pt">Personal details in the pictures are partly hidden. FarmX never asks for your password or 2-step codes.</p></section>`;
+const cover = `<section class="s cover" id="s-cover"><h1>FarmX Vendor Portal</h1><div class="band"><div style="font-size:20pt;font-weight:700">User guide for vendors</div><div>Every sidebar item, tab and form, step by step, with the matching pages in the FarmX admin panel and Warehouse Panel</div></div><p>Version of ${today}. Pictures show sample data of a made-up company.</p><p style="color:#6b7280;font-size:10pt">FarmX never asks for your password or 2-step codes.</p></section>`;
 const toc = `<section class="s toc" id="s-toc"><h1>Contents</h1>${sections
   .map((s) => `<a class="l${s.level}" href="#s-${s.id}"><span>${esc(s.title)}</span><span class="dots"></span><span data-pageof="${s.id}">000</span></a>`)
   .join('')}</section>`;

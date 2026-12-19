@@ -52,7 +52,7 @@ export function FlashSalePage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Flash sale" description="A short discount on one batch; inside the agreed band it starts without waiting" />
+      <PageHeader title="Flash sale" description="A short discount on one batch; FarmX approves every sale before it starts" />
       <LiquidationTabs active="flash" />
       <PendingBanner screen={screenOf(SCREEN)} />
 
@@ -77,7 +77,7 @@ export function FlashSalePage() {
                         .catch((e: unknown) => toast.error(errorMessage(e)))
                     }
                   >
-                    <Zap /> Start flash sale
+                    <Zap /> Send for approval
                   </ActionButton>
                 ) : (
                   <Button asChild variant="outline">

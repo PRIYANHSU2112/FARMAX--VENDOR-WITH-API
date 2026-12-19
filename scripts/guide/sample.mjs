@@ -77,7 +77,7 @@ const po = (poId, number, status, a, docs, next, match, value, o, d, r, created)
   nextBlocker: next, match, value, orderedUnits: o, dispatchedUnits: d, acceptedUnits: r, requiredBy: day(8), createdAt: at(created),
 });
 const pos = [
-  po('PO1', 'PO-2612-0088', 'APPROVED', 2, 2, 'Upload the e-way bill', 'WAITING', '905500.00', 520, 0, 0, -8),
+  po('PO1', 'PO-2612-0088', 'APPROVED', 2, 2, 'Upload the e-way bill', 'WAITING', '905500.00', 520, 100, 99, -8),
   po('PO2', 'PO-2612-0071', 'DISPATCHED', 2, 3, null, 'WAITING', '412000.00', 240, 240, 0, -12),
   po('PO3', 'PO-2611-0964', 'RECEIVED', 2, 3, null, 'VARIANCE', '368000.00', 200, 200, 196, -26),
   po('PO4', 'PO-2612-0093', 'AWAITING_APPROVAL', 1, 0, 'Waiting for FarmX approval', 'WAITING', '148000.00', 92, 0, 0, -2),
@@ -88,7 +88,7 @@ const poLine = (n, i, qty, sent, got) => ({
 });
 const poDetail = (p) => ({
   ...p, deliveryFrom: at(5), deliveryTo: day(8), coldChain: '2–8 °C for vaccines', approver: 'FarmX Buying', note: null,
-  lines: [poLine(1, ITEMS[0], 300, p.dispatchedUnits ? 100 : 100, 100), poLine(2, ITEMS[2], 220, 0, 0)],
+  lines: [poLine(1, ITEMS[0], 300, 100, 99), poLine(2, ITEMS[2], 220, 0, 0)],
   dispatches: [{ dispatchId: 'D1', dispatchNo: 'DSP-2612-0041', status: 'SENT', vehicleNo: 'AP 39 TX 0000', driverName: 'Sample Driver', driverMobile: '9000000000', loggerId: null, etaAt: at(1, 15), units: 100, value: '184000.00', createdAt: at(-1), sentAt: at(-1, 11), problem: null }],
 });
 const doc = (type, label, status, extra = {}) => ({ documentId: status === 'MISSING' ? null : `DOC-${type}`, type, label, status, required: true, docNo: null, amount: null, validUntil: null, fileName: status === 'MISSING' ? null : `${type.toLowerCase()}.pdf`, uploadedAt: status === 'MISSING' ? null : at(-1), reason: null, ...extra });
@@ -171,7 +171,7 @@ const weeks = Array.from({ length: 24 }, (_, i) => {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // ── Liquidation ──
-const flagged = (id, i, batch, exp, age, weekly, tier, wo, tool, locked = null, next = null) => ({ batchId: id, batch, sku: i.sku, item: i.name, pack: i.pack, category: i.catName, units: 86, daysToExpiry: exp, daysSinceReceipt: age, offtakePerWeek: weekly, tier, projectedWriteOff: wo, recommendedTool: tool, locked, nextTierOn: next });
+const flagged = (id, i, batch, exp, age, weekly, tier, wo, tool, locked = null, next = null) => ({ batchId: id, batch, sku: i.sku, item: i.name, pack: i.pack, category: i.cat, units: 86, daysToExpiry: exp, daysSinceReceipt: age, offtakePerWeek: weekly, tier, projectedWriteOff: wo, recommendedTool: tool, locked, nextTierOn: next });
 const batches = [
   flagged('B1', ITEMS[1], 'LMP-2609-C', 28, 96, 9, 2, '41860.00', 'FLASH_SALE', null, day(4)), flagged('B3', ITEMS[4], 'CAL-2607-B', 52, 121, 4, 1, '19200.00', 'COMBO', null, day(6)),
   flagged('B5', ITEMS[3], 'VIT-2606-A', 88, 152, 3, 0, '12480.00', 'BXGY'), flagged('B6', ITEMS[3], 'VIT-2608-D', 12, 77, 0, 3, '12480.00', null, 'QUARANTINED'),
@@ -190,6 +190,7 @@ const doc180 = (kind) => ({ kind, url: null });
 
 // ── Ads ──
 const wallet = { advertiserId: 'ADV1', cash: '42500.00', cashPaise: 4250000, bonus: '3000.00', bonusPaise: 300000, closed: false, closedAt: null, updatedAt: at(-1) };
+const PLACE = ['Home hero banner', 'Category banner', 'Sponsored product', 'Feed card', 'Interstitial', 'Clearance strip', 'Messaging'];
 const P = ['P1_HOME_HERO', 'P2_CATEGORY_BANNER', 'P3_SPONSORED_PRODUCT', 'P4_FEED_CARD', 'P5_INTERSTITIAL', 'P6_CLEARANCE', 'P7_MESSAGING'];
 const audience = { territoryCodes: ['T1', 'T2'], mandalKeys: [], pinCodes: [], ageBands: ['AGE_31_45'], productionTypes: ['BROILER'], includeB2c: false };
 const money = { subtotal: '12600.00', launchDiscount: '1260.00', bonusUsed: '1000.00', taxable: '10340.00', cgst: '930.60', sgst: '930.60', igst: '0.00', total: '12201.20', totalPaise: 1220120 };
@@ -215,7 +216,7 @@ const rendition = (w, h) => ({ url: svg(w, h, 'Broiler Starter Crumble', 'Strong
 const check = (c, passed = true, fix = null) => ({ check: c, passed, code: c, fix, detail: null, matches: [] });
 const creative = (id, name, status, precheck) => ({
   id, name, source: 'STUDIO', templateCode: 'HERO_PRODUCT', format: 'IMAGE', productId: 'P1', variantId: 'V1',
-  layers: { headline: 'Broiler Starter Crumble', subline: 'Strong chicks from day one', cta: 'VIEW_PRODUCT', textBoxes: [{ x: 5, y: 30, w: 50, h: 30 }] },
+  layers: { headline: 'Broiler Starter Crumble', subline: 'Strong chicks from day one', cta: 'VIEW_PRODUCT', textBoxes: [{ x: 0.06, y: 0.2, w: 0.7, h: 0.25 }, { x: 0.06, y: 0.5, w: 0.7, h: 0.15 }, { x: 0.06, y: 0.72, w: 0.3, h: 0.15 }] },
   renditions: { [P[0]]: rendition(1080, 540), [P[2]]: rendition(600, 600) }, precheck, precheckAt: at(-1), status, needsClinical: false, version: 3, createdAt: at(-6), updatedAt: at(-1),
 });
 const creatives = [
@@ -225,9 +226,9 @@ const creatives = [
 const campaign = (id, name, objective, n, spend, imp, orders, gmv, roas) => ({ id, name, objective, bookings: n, statuses: { LIVE: 1, SCHEDULED: n - 1 }, spend, impressions: imp, orders, gmv, roas, createdAt: at(-30) });
 const campaigns = [campaign('CM1', 'Broiler starter, December', 'PRODUCT_PROMOTION', 3, '36600.00', 48200, 61, '214500.00', 5.9), campaign('CM2', 'HL Vet brand', 'BRAND_AWARENESS', 2, '18400.00', 31900, 18, '52200.00', 2.8)];
 const ledger = (id, kind, bucket, amount, cash, bonus, reason, d) => ({ id, kind, bucket, amount, cashAfter: cash, bonusAfter: bonus, bookingId: null, invoiceId: kind === 'BOOKING' ? 'INV1' : null, reason, createdAt: at(d) });
-const slice = { impressions: 14200, farms: 410, ctr: 2.4, salesCalls: 9, orders: 22, gmv: '78400.00', spend: '11200.00', roas: 7 };
+const slice = { impressions: 14200, farms: 410, ctr: 0.024, salesCalls: 9, orders: 22, gmv: '78400.00', spend: '11200.00', roas: 7 };
 const performance = {
-  from: day(-30), to: day(0), impressions: 80100, uniqueFarms: 1840, frequency: 3.1, frequencyCap: 4, clicks: 1922, ctr: 2.4, leads: 64, orders: 79, gmv: '266700.00', roas: 4.8, spend: '55000.00', creditedDays: 1, credited: '4200.00',
+  from: day(-30), to: day(0), impressions: 80100, uniqueFarms: 1840, frequency: 3.1, frequencyCap: 4, clicks: 1922, ctr: 0.024, leads: 64, orders: 79, gmv: '266700.00', roas: 4.8, spend: '55000.00', creditedDays: 1, credited: '4200.00',
   change: { impressionsPct: 12, ctrPoints: 0.3 }, steps: [['Impressions', 80100], ['Clicks', 1922], ['Leads', 64], ['Orders', 79]].map(([step, count]) => ({ step, count })),
   weekly: [-28, -21, -14, -7].map((d, i) => ({ weekStart: day(d), gmv: `${48000 + i * 12000}.00`, spend: `${12000 + i * 1200}.00`, orders: 14 + i * 4, roas: 4 + i * 0.4 })),
   minFarms: 25, mandals: [['M1', 'Pedavegi'], ['M2', 'Denduluru'], ['M3', 'Gannavaram']].map(([mandalKey, mandal], i) => ({ ...slice, impressions: 14200 - i * 2600, mandalKey, territoryCode: 'T1', mandal })), hiddenMandals: 2,
@@ -238,7 +239,7 @@ const territoriesAds = [['T1', 'Eluru'], ['T2', 'Krishna'], ['T3', 'East Godavar
 // ── Leads ──
 const lead = (id, n, score, band, product, terr, slot, rep, status, due) => ({ leadId: id, leadNo: `LD-26${n}`, score, farmBand: band, product, territory: terr, slot: at(slot, 11), repId: rep?.[0] ?? null, rep: rep?.[1] ?? null, status, slaDueAt: due });
 const leads = [
-  lead('LD1', '12-0211', 86, '5,000–10,000 birds', ITEMS[0].name, 'Eluru', 1, null, 'NEW', inMin(74)), lead('LD2', '12-0208', 78, '1,000–5,000 birds', ITEMS[2].name, 'Krishna', 1, REPS[0], 'ACKNOWLEDGED', null),
+  lead('LD1', '12-0211', 86, '5,000–10,000 birds', ITEMS[2].name, 'Eluru', 1, null, 'NEW', inMin(74)), lead('LD2', '12-0208', 78, '1,000–5,000 birds', ITEMS[0].name, 'Krishna', 1, REPS[0], 'ACKNOWLEDGED', null),
   lead('LD3', '12-0203', 64, '10,000+ birds', ITEMS[1].name, 'East Godavari', 2, REPS[1], 'CALL_DONE', null), lead('LD4', '12-0198', 51, 'Under 1,000 birds', ITEMS[3].name, 'Eluru', 0, REPS[2], 'ESCALATED', inMin(-25)),
 ];
 const leadDetail = (id) => {
@@ -320,7 +321,7 @@ const runs = [
   run('RN1', 0, 18, 46, '81400.00', '2200.00', '79200.00', 'SCHEDULED'), run('RN2', -1, 22, 58, '104300.00', '0.00', '104300.00', 'PROCESSING'),
   run('RN3', -2, 15, 37, '64900.00', '1400.00', '63500.00', 'HELD', { heldReason: 'Invoice HL/26-27/0187 does not match: 2 units more than sold' }), run('RN4', -3, 27, 71, '128600.00', '3100.00', '125500.00', 'PAID', { utr: 'SAMPLEUTR0001', paidAt: at(-3, 17) }),
 ];
-const invoice = (id, number, status, units, amount, mismatch, held = []) => ({ invoiceId: id, invNo: `VIN-2612-000${id.slice(2)}`, number, invoiceDate: day(-3), from: day(-10), to: day(-4), units, amount, fileName: `${number.replaceAll('/', '-')}.pdf`, uploadedAt: at(-2), status, resolved: false, mismatch, sold: { units: 37, amount: '64900.00', unpriced: 0 }, heldRuns: held });
+const invoice = (id, number, status, units, amount, mismatch, held = []) => ({ invoiceId: id, invNo: `VIN-2612-000${id.slice(2)}`, number, invoiceDate: day(-3), from: day(-10), to: day(-4), units, amount, fileName: `${number.replaceAll('/', '-')}.pdf`, uploadedAt: at(-2), status, resolved: false, mismatch, sold: status === 'MATCHED' ? { units, amount, unpriced: 0 } : { units: 37, amount: '64900.00', unpriced: 0 }, heldRuns: held });
 const statement = (m) => ({ statementId: `statement-${m}`, month: m, opening: '182000.00', sales: '1264000.00', reversals: '-18600.00', deductions: '-31400.00', tds: null, tcs: null, payouts: '-1204000.00', closing: '192000.00', byProduct: ITEMS.map((i, n) => ({ product: i.name, sales: `${460000 - n * 92000}.00` })), creditNoteId: null, gstDocumentId: null });
 
 const territories = [['T1', 'Eluru'], ['T2', 'Krishna'], ['T3', 'East Godavari'], ['T4', 'West Godavari']].map(([code, label]) => ({ code, label, parent: null, district: label }));
@@ -404,8 +405,9 @@ const ROUTES = [
   ['GET', '/vendor/quotations', (_p, q) => list(quotations.filter((x) => has(q, 'status', x.status)))],
   ['GET', '/vendor/quotations/*', ([id]) => ok(quotationDetail(quotations.find((x) => x.quotationId === id) ?? quotations[0]))],
   ['GET', '/vendor/purchase-orders', () => list(pos)],
-  ['GET', '/vendor/purchase-orders/*', ([id]) => ok(poDetail(pos.find((x) => x.poId === id) ?? pos[0]))],
-  ['GET', '/vendor/purchase-orders/*/documents', () => ok(poDocs)],
+  // PO-READY: the same order with every paper in, so its dispatch form is open.
+  ['GET', '/vendor/purchase-orders/*', ([id]) => ok(poDetail(pos.find((x) => x.poId === id) ?? { ...pos[0], docsReady: 3, nextBlocker: null }))],
+  ['GET', '/vendor/purchase-orders/*/documents', ([id]) => ok(id !== 'PO-READY' ? poDocs : { ...poDocs, complete: true, missing: [], items: poDocs.items.map((d) => (d.status === 'MISSING' ? doc(d.type, d.label, 'UPLOADED', { docNo: 'SAMPLE-EWB-01', validUntil: at(3) }) : d)) })],
   ['GET', '/vendor/purchase-orders/*/three-way-match', () => ok(match)],
   ['GET', '/vendor/consignments/summary', () => ok({ openCount: 4, position: position(803000, 118000, 374000, 134000), settlement: 'OK', capped: false })],
   ['GET', '/vendor/consignments', () => list(consignments)],
@@ -445,7 +447,7 @@ const ROUTES = [
   ['GET', '/vendor/ads/eligible-products', () => ok(ITEMS.map((i) => ({ id: i.id, name: i.name, categoryId: i.cat, brand: { id: i.brand === 'HL Vet' ? 'BR2' : 'BR1', name: i.brand }, isPrescriptionRequired: i.cat === 'vaccine', imageUrl: null, variants: [{ id: i.v, name: i.pack, isB2cEligible: false, isActive: true, availability: { inStock: true } }] })))],
   ['GET', '/vendor/ads/territories', () => ok(territoriesAds)],
   ['POST', '/vendor/ads/audience/estimate', () => ok({ farms: 1240, minimum: 25, fewerThanMinimum: false, bookable: true, mandals: [['M1', 'Pedavegi', 460], ['M2', 'Denduluru', 390], ['M3', 'Gannavaram', 390]].map(([mandalKey, name, farms]) => ({ mandalKey, name, farms })), startingFare: { placementCode: P[2], fare: '1200.00' }, suggestions: [], b2c: { allowed: false, reason: 'This product is not sold to home buyers' } })],
-  ['GET', '/vendor/ads/placements', () => ok(P.map((code, i) => ({ code, name: code, description: ['Top of the app home page', 'Top of a category page', 'First in search results', 'Between posts in the feed', 'Full screen, once a day', 'Clearance strip', 'Message to the farmer'][i], scope: i === 1 ? 'CATEGORY' : 'MANDAL', formats: ['IMAGE'], status: i === 6 ? 'LATER' : 'ACTIVE', statusReason: i === 6 ? 'Opens later' : null, baseFare: i === 6 ? null : `${[4200, 2600, 1200, 1500, 5200, 1800][i]}.00`, capacityPerDay: i === 6 ? null : 3 })))],
+  ['GET', '/vendor/ads/placements', () => ok(P.map((code, i) => ({ code, name: PLACE[i], description: ['Top of the app home page', 'Top of a category page', 'First in search results', 'Between posts in the feed', 'Full screen, once a day', 'Clearance strip', 'Message to the farmer'][i], scope: i === 1 ? 'CATEGORY' : 'MANDAL', formats: ['IMAGE'], status: i === 6 ? 'LATER' : 'ACTIVE', statusReason: i === 6 ? 'Opens later' : null, baseFare: i === 6 ? null : `${[4200, 2600, 1200, 1500, 5200, 1800][i]}.00`, capacityPerDay: i === 6 ? null : 3 })))],
   ['GET', '/vendor/ads/placements/*/calendar', ([code], q) => {
     const m = q.month ?? month();
     const days = new Date(Number(m.slice(0, 4)), Number(m.slice(5)), 0).getDate();
@@ -485,7 +487,8 @@ const ROUTES = [
   ['GET', '/vendor/liquidation/day180-decisions', () => list(lots)],
   ['GET', '/vendor/liquidation/day180-decisions/*', ([id]) => ok({ ...(lots.find((l) => l.lotId === id) ?? lots[0]), options: [{ choice: 'RETURN', fee: null, detail: 'Return freight' }, { choice: 'EXTEND', fee: '0.00', detail: 'Storage after the grace period' }, { choice: 'DESTROY', fee: null, detail: 'Destruction fee' }], storagePerDay: '36.00', documents: [doc180('RETURN_PROPOSAL'), doc180('DEBIT_NOTE'), doc180('EWAY_BILL')], reason: null, documentNo: null })],
   ['GET', '/vendor/liquidation/report', () => ok({ unitsCleared: 412, valueCleared: '486200.00', realisedDiscountPct: 17.5, writeOffAvoided: '212400.00', fees: '24300.00', byTool: [['FLASH_SALE', 248000], ['COMBO', 121000], ['BXGY', 71200], ['TERRITORY_EVENT', 46000]].map(([tool, v]) => ({ tool, value: `${v}.00` })), feeRows: [{ type: 'Clearance fee', amount: '19300.00' }, { type: 'Event banner', amount: '5000.00' }] })],
-  ['GET', '/vendor/leads/funnel', () => ok({ stages: [['New', 64], ['Acknowledged', 58], ['Called', 49], ['Converted', 21]].map(([label, value]) => ({ label, value })), reps: REPS.map(([repId, rep], i) => ({ repId, rep, leads: 26 - i * 5, ackInSla: 24 - i * 5, converted: 9 - i * 2, slaRate: 92 - i * 4 })), dispositions: [['CONVERTED', 33], ['FOLLOW_UP_BOOKED', 27], ['PRICE_OBJECTION', 16], ['NEEDS_SAMPLE', 12], ['NOT_REACHABLE', 12]].map(([disposition, share]) => ({ disposition, share })), callTypes: [{ type: 'VOICE', count: 38 }, { type: 'VIDEO', count: 6 }, { type: 'FARM_VISIT', count: 5 }] })],
+  ['POST', '/vendor/leads/*/assisted-orders', (_p, _q, b) => ok({ assistedOrderId: 'AO1', quantity: b.quantity, unitPrice: '2080.00', total: `${2080 * b.quantity}.00`, rxCovered: true, rxNote: 'No prescription needed', node: NODES[0].name, deliveryWindow: 'Tomorrow, 9 am to 1 pm' })],
+  ['GET', '/vendor/leads/funnel', () => ok({ stages: [['New', 64], ['Acknowledged', 58], ['Called', 49], ['Converted', 21]].map(([label, value]) => ({ label, value })), reps: REPS.map(([repId, rep], i) => ({ repId, rep, leads: 26 - i * 5, ackInSla: 24 - i * 5, converted: 9 - i * 2, slaRate: 0.92 - i * 0.04 })), dispositions: [['CONVERTED', 0.33], ['FOLLOW_UP_BOOKED', 0.27], ['PRICE_OBJECTION', 0.16], ['NEEDS_SAMPLE', 0.12], ['NOT_REACHABLE', 0.12]].map(([disposition, share]) => ({ disposition, share })), callTypes: [{ type: 'VOICE', count: 38 }, { type: 'VIDEO', count: 6 }, { type: 'FARM_VISIT', count: 5 }] })],
   ['GET', '/vendor/leads/disputes', () => list([{ disputeId: 'DP1', leadNo: 'LD-2612-0160', reason: 'Duplicate lead', status: 'UNDER_REVIEW', raisedAt: at(-3) }, { disputeId: 'DP2', leadNo: 'LD-2611-0911', reason: 'Wrong product', status: 'ACCEPTED', raisedAt: at(-18) }])],
   ['GET', '/vendor/leads/digest', () => ok({ enabled: true })],
   ['GET', '/vendor/leads', (_p, q) => list(leads.filter((l) => has(q, 'repId', l.repId)))],

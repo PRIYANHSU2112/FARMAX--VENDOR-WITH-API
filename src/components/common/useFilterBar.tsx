@@ -85,7 +85,7 @@ export function useFilterBar<T>({
           </div>
         }
       >
-        <div className="grid gap-4 p-4">{children(draft, setDraft)}</div>
+        <div className="grid gap-4">{children(draft, setDraft)}</div>
       </Sheet>
     ),
   };

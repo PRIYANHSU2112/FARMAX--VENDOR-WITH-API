@@ -3,7 +3,7 @@
  * and answers every /v1 call from sample.mjs: no backend is called and no sign-in is needed.
  * Run: npm run build && node scripts/guide/capture.mjs [--only=V-06a,V-18]
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -27,7 +27,7 @@ let signedIn = false;
 mkdirSync(OUT, { recursive: true });
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: ROOT, shell: true, stdio: 'ignore' });
-const stop = () => server.pid && spawn('taskkill', ['/pid', String(server.pid), '/t', '/f'], { stdio: 'ignore' });
+const stop = () => server.pid && spawnSync('taskkill', ['/pid', String(server.pid), '/t', '/f'], { stdio: 'ignore' });
 process.on('exit', stop);
 for (let i = 0; ; i++) {
   if (await fetch(BASE).then((r) => r.ok).catch(() => false)) break;
@@ -53,6 +53,7 @@ await context.route('**/v1/**', (route) => {
   return reply(200, { success: true, ...hit });
 });
 const page = await context.newPage();
+page.setDefaultTimeout(8000);
 let current = '';
 page.on('pageerror', (e) => problems.push(`${current}: ${e.message}`));
 
@@ -81,7 +82,7 @@ const mark = (panels, letters = {}) =>
         const c = document.createElement('span');
         c.textContent = label;
         Object.assign(c.style, {
-          position: 'absolute', left: '-10px', top: '-12px', minWidth: '28px', height: '28px', padding: '0 6px', borderRadius: '14px', background: color, color: '#fff',
+          position: 'absolute', left: color === '#2563eb' ? '6px' : '-10px', top: color === '#2563eb' ? '4px' : '-12px', minWidth: '28px', height: '28px', padding: '0 6px', borderRadius: '14px', background: color, color: '#fff',
           font: '700 15px/28px Segoe UI,Arial,sans-serif', textAlign: 'center', boxShadow: '0 2px 6px rgba(0,0,0,.35)',
         });
         d.appendChild(c);
@@ -152,7 +153,10 @@ await shoot('V-02b--password', '/first-sign-in', { ...plain, caption: 'Step 2: y
 setFirstSignIn(false);
 await shoot('V-02b--guide', '/first-sign-in', { ...plain, caption: 'Step 3: read and accept the Listing Guide.' });
 
+// Taller window: the whole sidebar is in the picture.
+await page.setViewportSize({ width: 1440, height: 1220 });
 await shoot('C-03', '/', { ...plain, letters: { A: 'aside nav[aria-label="Main"]', B: 'header.sticky' } });
+await page.setViewportSize({ width: 1440, height: 900 });
 await shoot('C-03--search', '/', {
   ...plain,
   act: async () => {
@@ -163,15 +167,34 @@ await shoot('C-03--search', '/', {
 });
 await shoot('C-03--notifications', '/', { ...plain, act: () => page.locator('header.sticky button[aria-label*="otification" i]').first().click() });
 
+const date = (label, days) => page.locator('main').getByLabel(label).first().fill(new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10));
+const flash = async () => {
+  await page.selectOption('#fs-batch', { index: 1 });
+  await date('First day', 3);
+  await date('Last day', 9);
+};
+
 /** The state each page is shown in (a row opened, a form filled). Pages not listed open as they are. */
 const STATE = {
   'V-04a': ['/agreements?id=A2'],
   'V-04b': ['/product-info?upload=UP1'],
+  'V-05': ['/catalogue', () => page.getByRole('tab', { name: 'All' }).click()],
   'V-06b': ['/purchasing/po/PO1'],
   'V-07b': ['/consignments/C2'],
+  'V-08': ['/inventory?node=N1', async () => {
+    await page.selectOption('select[aria-label="Zone"]', { index: 1 });
+    await settle();
+    await page.locator('button[aria-label$="units"]').first().click();
+  }],
   'V-12a': ['/damaged-goods?incident=DM1'],
-  'V-23a': ['/liquidation/flash-sale', () => page.selectOption('#fs-batch', { index: 1 })],
-  'V-23b': ['/liquidation/flash-sale/proposal', () => page.selectOption('#fs-batch', { index: 1 })],
+  'V-23a': ['/liquidation/flash-sale', async () => {
+    await flash();
+    await page.fill('#fs-pct', '18');
+  }],
+  'V-23b': ['/liquidation/flash-sale/proposal', async () => {
+    await flash();
+    await page.fill('#fs-pct', '38');
+  }],
   'V-24a': ['/liquidation/combo', async () => {
     await click('Use')();
     await page.fill('#cb-price', '1650');
@@ -179,7 +202,7 @@ const STATE = {
   'V-24b': ['/liquidation/bxgy?batch=B1'],
   'V-25a': ['/liquidation/territory-event', click('Eluru')],
   'V-25b': ['/liquidation/year-end', click(/March/)],
-  'V-26a': ['/liquidation/day-180?lot=LOT-0412'],
+  'V-26a': ['/liquidation/day-180?lot=LOT-0412', () => page.getByText('Accept return', { exact: true }).first().click()],
   'V-15': ['/ads/book?booking=BKD'],
   'V-16': ['/ads/book/placement?booking=BKD'],
   'V-17a': ['/ads/book/creative?booking=BKH'],
@@ -190,6 +213,7 @@ const STATE = {
   'V-28a': ['/leads/LD2/call'],
   'V-28b': ['/leads/LD2/order', async () => {
     await page.fill('#ao-qty', '60');
+    await button(/Check price/).click();
   }],
 };
 for (const s of SCREENS.filter((s) => s.audience === 'vendor' && s.route)) {
@@ -205,13 +229,21 @@ for (const [name, route, caption, act, full = false] of [
   ['V-06a--quotation', '/purchasing?quotation=Q1', 'A draft quotation opened for editing.', undefined, true],
   ['V-06a--orders', '/purchasing?tab=orders', 'The Purchase orders tab. Click a row to open the order.'],
   ['V-06a--rates', '/purchasing?tab=rates', 'The Rate card tab (read only).'],
+  ['V-06b--dispatch', '/purchasing/po/PO-READY', 'The dispatch form: open once every needed paper is uploaded.', async () => {
+    await page.fill('#veh', 'AP 39 TX 0000');
+    await page.fill('#drv', 'Sample Driver');
+    await page.fill('#drvm', '9000000000');
+    await page.fill('#log', 'LOG-0001');
+  }, true],
   ['V-08--discrepancy', '/inventory', 'Report a discrepancy: opens from the button at the top right.', click(/Report a discrepancy/)],
   ['V-09a--invoice', '/settlements', 'The invoice form, filled with an example.', async () => {
-    if (!(await page.locator('#inv-no').isVisible())) await button(/invoice/i).click();
     await page.fill('#inv-no', 'HL/26-27/0190');
+    await date('Invoice date', -1);
+    await date('Sales from', -8);
+    await date('Sales to', -2);
     await page.fill('#inv-units', '46');
     await page.fill('#inv-amt', '81400');
-    await page.locator('#inv-no').scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   }],
   ['V-10b--expired', '/expiry/unsold?tab=expired', 'The Expired tab.'],
   ['V-19--editor', '/ads/studio?creative=CR1', 'A creative opened in the editor, with its pre-checks and sizes.', undefined, true],

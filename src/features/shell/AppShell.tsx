@@ -70,7 +70,7 @@ export function AppShell() {
         onOpenChange={setMenuOpen}
         title="Menu"
         side="left"
-        className="w-[min(86vw,300px)] bg-sidebar [&>div:first-child]:hidden"
+        className="w-[min(86vw,300px)] bg-sidebar [&>.scroll-area]:p-0 [&>div:first-child]:hidden"
       >
         <Sidebar collapsed={false} onNavigate={() => setMenuOpen(false)} onOpenAccount={openAccount} counts={counts} />
       </Sheet>

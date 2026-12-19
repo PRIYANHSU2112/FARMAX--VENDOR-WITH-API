@@ -74,7 +74,7 @@ export function Sheet({
               <X className="size-4" />
             </Dialog.Close>
           </div>
-          <div className="scroll-area min-h-0 flex-1">{children}</div>
+          <div className="scroll-area min-h-0 flex-1 px-4 py-4 sm:px-5">{children}</div>
           {footer !== undefined && (
             <div className="shrink-0 border-t bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
               {footer}
