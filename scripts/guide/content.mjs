@@ -321,7 +321,7 @@ export const TEXT = {
     tips: ['Only Vendor Administrators see Home. Other roles start on the first screen they may open.'],
   },
   'V-05': {
-    purpose: 'FarmX writes every product page from the facts you sent. Here you check each fact before the item goes live, and ask for a correction when something is wrong.',
+    purpose: 'FarmX writes every product page from the facts you sent. Here you check each fact, and ask for a correction when something is wrong.',
     steps: {
       'Check an item': [
         'Start with the **New** tab, then **Changed**. Click an item.',
@@ -336,7 +336,7 @@ export const TEXT = {
       ],
       'See what changed': ['Click a version in **Version history** to see the old and the new value.'],
     },
-    tips: ['**Waived** means FarmX let the item go live without your check and wrote down why.'],
+    tips: ['FarmX puts a product on sale after its own review, so check new items soon. **Waived** means FarmX accepted the item without your check and wrote down why.'],
     warns: ['**Verify item** waits until every open correction is answered.', 'Prices are shown but locked: FarmX sets them.'],
     links: [
       ['Admin › Marketplace › Vendors › Catalogue corrections', 'Staff read your correction and file, and approve or reject it.'],
